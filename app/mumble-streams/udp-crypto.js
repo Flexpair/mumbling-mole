@@ -197,7 +197,7 @@ class UdpCrypt {
     const tag = ocbDecrypt(cipherText.subarray(4), plainText, this._decryptIV,
         encrypt.update.bind(encrypt), decrypt.update.bind(decrypt));
 
-    if (tag.compare(cipherText, 1, 4, 0, 3) !== 0) {
+    if (!tag || tag.compare(cipherText, 1, 4, 0, 3) !== 0) {
       this._decryptIV = saveiv;
       return null;
     }
@@ -259,11 +259,21 @@ function ocbEncrypt(plainText, cipherText, nonce, aesEncrypt) {
 
   let len = plainText.length;
   while (len > BLOCK_SIZE) {
+    // Sending a second-to-last block of 0^120 || len lets attackers forge OCB2
+    // packets (IACR ePrint 2019/311), so flip one bit of it like upstream Mumble.
+    const flipABit = len <= 2 * BLOCK_SIZE &&
+      plainText.subarray(0, BLOCK_SIZE - 1).every((byte) => byte === 0);
     S2(delta);
     XOR(tmp, delta, plainText);
+    if (flipABit) {
+      tmp[0] ^= 1;
+    }
     tmp = aesEncrypt(tmp);
     XOR(cipherText, delta, tmp);
     XOR(checksum, checksum, plainText);
+    if (flipABit) {
+      checksum[0] ^= 1;
+    }
     len -= BLOCK_SIZE;
     plainText = plainText.slice(BLOCK_SIZE);
     cipherText = cipherText.slice(BLOCK_SIZE);
@@ -317,6 +327,12 @@ function ocbDecrypt(cipherText, plainText, nonce, aesEncrypt, aesDecrypt) {
   XOR(tmp, tmp, pad);
   XOR(checksum, checksum, tmp);
   tmp.copy(plainText, 0, 0, len);
+
+  // OCB2 forgeries (IACR ePrint 2019/311) decrypt the final block to delta ^ len,
+  // which differs from delta only in the last byte; reject those like upstream Mumble.
+  if (tmp.compare(delta, 0, BLOCK_SIZE - 1, 0, BLOCK_SIZE - 1) === 0) {
+    return null;
+  }
 
   S3(delta);
   XOR(tmp, delta, checksum);
