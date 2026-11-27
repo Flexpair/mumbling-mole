@@ -322,14 +322,14 @@ function fromVarint(b) {
     } else if ((v & 0xF0) === 0xF0) {
         switch (v & 0xFC) {
         case 0xF0:
-            i = b[1] << 24 | b[2] << 16 | b[3] << 8 | b[4];
+            i = (b[1] << 24 | b[2] << 16 | b[3] << 8 | b[4]) >>> 0;
             length = 5;
             break;
         case 0xF8: {
             const ret = fromVarint(b.subarray(1));
             if (!ret) return ret;
             return {
-                value: ~ret.value,
+                value: -ret.value - 1,
                 length: 1 + ret.length
             };
         }
@@ -347,6 +347,8 @@ function fromVarint(b) {
         i = (v & 0x1F) << 16 | b[1] << 8 | b[2];
         length = 3;
     }
+
+    if (b.length < length) return null;
 
     return {
         value: i,
