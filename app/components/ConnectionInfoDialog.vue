@@ -116,7 +116,7 @@ const tabRefs = computed(() => ({
 
 const selectTab = (tabName) => {
   activeTab.value = tabName;
-  nextTick(() => {
+  void nextTick(() => {
     tabRefs.value[tabName]?.value?.focus();
   });
 };
@@ -135,7 +135,7 @@ const navigateTab = (direction) => {
 };
 
 const focusPanel = () => {
-  nextTick(() => {
+  void nextTick(() => {
     const panelId = `${activeTab.value}-panel`;
     const panel = document.getElementById(panelId);
     if (panel) {
@@ -148,7 +148,7 @@ const focusPanel = () => {
 };
 
 const focusTabList = () => {
-  nextTick(() => {
+  void nextTick(() => {
     tabRefs.value[activeTab.value]?.value?.focus();
   });
 };
@@ -193,7 +193,7 @@ const handleTabListKeydown = (event) => {
       break;
     case 'End':
       event.preventDefault();
-      selectTab(tabOrder[tabOrder.length - 1]);
+      selectTab(tabOrder.at(-1));
       break;
   }
 };
@@ -260,7 +260,7 @@ let statsInterval = null;
 watch(visible, (val) => {
   if (val) {
     activeTab.value = 'latency';
-    nextTick(() => {
+    void nextTick(() => {
       tabRefs.value.latency?.value?.focus();
     });
     updateStats();
@@ -279,7 +279,7 @@ watch(() => uiStore.currentOpenModal, (newVal) => {
   if (newVal === 'connectionInfo' || newVal === 'settings') {
     updateStats();
     activeTab.value = 'latency';
-    nextTick(() => {
+    void nextTick(() => {
       tabRefs.value.latency?.value?.focus();
     });
   }

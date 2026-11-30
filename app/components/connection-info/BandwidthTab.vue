@@ -90,7 +90,7 @@ const minGrossBandwidth = computed(() => {
 const maxAllowedBandwidth = computed(() => {
   const isConnected = userStore.thisUser != null;
   const client = isConnected ? connectionStore.client : null;
-  if (!client || client.maxBandwidth === undefined || client.maxBandwidth === null) {
+  if (client?.maxBandwidth == null) {
     return 130000;
   }
   return client.maxBandwidth;
@@ -98,7 +98,7 @@ const maxAllowedBandwidth = computed(() => {
 
 const isServerLimited = computed(() => {
   const client = connectionStore.client;
-  return client && client.maxBandwidth != null;
+  return client?.maxBandwidth != null;
 });
 
 const grossBandwidth = computed({

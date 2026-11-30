@@ -29,6 +29,7 @@ from mumble_auth import MumbleIdentityRegistry, MumbleSessionStore, create_mumbl
 
 PORT = int(os.environ.get('AUTH_SERVER_PORT', 8082))
 RATE_LIMIT_ERROR_MESSAGE = 'Too many authentication attempts, please try again later'
+_DEADLINE_EXCEEDED_MESSAGE = 'absolute HTTP request deadline exceeded'
 # Binding to 0.0.0.0 is intentional - server runs in container behind nginx
 HOST = os.environ.get('AUTH_SERVER_HOST', '0.0.0.0')  # nosec B104
 
@@ -357,7 +358,7 @@ def _remaining_request_time(deadline: Optional[float], default_timeout: float = 
         return default_timeout
     remaining = deadline - time_mod.monotonic()
     if remaining <= 0:
-        raise socket.timeout('absolute HTTP request deadline exceeded')
+        raise socket.timeout(_DEADLINE_EXCEEDED_MESSAGE)
     return remaining
 
 
@@ -543,7 +544,7 @@ class _DeadlineReader:
         remaining = self.deadline - time_mod.monotonic()
         readable, _, _ = select.select([self.request], [], [], remaining)
         if not readable:
-            raise socket.timeout('absolute HTTP request deadline exceeded')
+            raise socket.timeout(_DEADLINE_EXCEEDED_MESSAGE)
         chunk = self.request.recv(max_bytes)
         if not chunk:
             raise EOFError('client disconnected during HTTP request')
@@ -551,7 +552,7 @@ class _DeadlineReader:
 
     def _check_deadline(self):
         if time_mod.monotonic() >= self.deadline:
-            raise socket.timeout('absolute HTTP request deadline exceeded')
+            raise socket.timeout(_DEADLINE_EXCEEDED_MESSAGE)
 
     def close(self):
         self.original_file.close()
