@@ -159,7 +159,8 @@ FROM base-runtime AS prod
 COPY --from=builder --chown=node:node --chmod=555 /home/node/dist /home/node/dist
 
 # Create auth-server directory (needs 755 for directory traversal)
-RUN mkdir -p /home/node/auth-server && chmod 755 /home/node/auth-server
+RUN mkdir -p /home/node/auth-server /usr/local/share/mumble && \
+    chmod 755 /home/node/auth-server /usr/local/share/mumble
 COPY --chown=node:node --chmod=644 ./auth-server/server.py /home/node/auth-server/server.py
 COPY --from=builder /opt/venv /opt/venv
 COPY --from=builder --chown=root:root --chmod=644 /usr/local/share/mumble/MumbleServer.ice /usr/local/share/mumble/MumbleServer.ice
