@@ -900,7 +900,7 @@ class TestWebsockifyAuth(unittest.TestCase):
             }, 'localhost', 64738)
 
         request = urlopen.call_args.args[0]
-        self.assertEqual(request.get_header('Authorization'), 'Bearer ' + 'example.token')
+        self.assertEqual(request.get_header('Authorization'), 'Bearer example.token')
         self.assertEqual(request.get_header('X-forwarded-for'), '203.0.113.1')
         self.assertEqual(request.get_method(), 'POST')
         self.assertEqual(urlopen.call_args.kwargs['timeout'], 5)
@@ -1005,7 +1005,7 @@ class TestTunnelAuthorization(unittest.TestCase):
         handler.client_address = (client_ip, 12345)
         handler.headers = Message()
         if authorization is not None:
-            handler.headers['Authorization'] = 'Bearer ' + authorization
+            handler.headers['Authorization'] = f'Bearer {authorization}'
         handler.send_json = MagicMock()
         return handler
 
@@ -1267,7 +1267,7 @@ class TestAuthProviderConfig(unittest.TestCase):
             'app_metadata': {'roles': ['watch']},
             'user_metadata': {'full_name': 'Netlify User'},
         }
-        handler = TestCredentialRateLimitOrdering._handler('Bearer ' + 'unit-test-token')
+        handler = TestCredentialRateLimitOrdering._handler('Bearer unit-test-token')
 
         handler.do_POST()
 
@@ -1303,7 +1303,7 @@ class TestAuthProviderConfig(unittest.TestCase):
 
     def test_credentials_fail_closed_when_murmur_authenticator_is_unavailable(self):
         MURMUR_AUTHENTICATOR_READY.clear()
-        handler = TestCredentialRateLimitOrdering._handler('Bearer ' + 'unit-test-token')
+        handler = TestCredentialRateLimitOrdering._handler('Bearer unit-test-token')
 
         handler.do_POST()
 
@@ -1317,7 +1317,7 @@ class TestAuthProviderConfig(unittest.TestCase):
             'app_metadata': {'roles': ['watch']},
             'user_metadata': {'full_name': 'Test User'},
         }
-        handler = TestCredentialRateLimitOrdering._handler('Bearer ' + 'unit-test-token')
+        handler = TestCredentialRateLimitOrdering._handler('Bearer unit-test-token')
 
         handler.do_POST()
 
@@ -1334,7 +1334,7 @@ class TestAuthProviderConfig(unittest.TestCase):
                     'user_metadata': {'roles': ['admin']},
                 }
                 handler = TestCredentialRateLimitOrdering._handler(
-                    'Bearer ' + 'unit-test-token'
+                    'Bearer unit-test-token'
                 )
                 handler.do_POST()
                 handler.send_json.assert_called_once_with(

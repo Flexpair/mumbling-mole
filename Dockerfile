@@ -164,7 +164,7 @@ RUN mkdir -p /home/node/auth-server /usr/local/share/mumble && \
 COPY --chown=node:node --chmod=644 ./auth-server/server.py /home/node/auth-server/server.py
 COPY --from=builder /opt/venv /opt/venv
 COPY --from=builder --chown=root:root --chmod=644 /usr/local/share/mumble/MumbleServer.ice /usr/local/share/mumble/MumbleServer.ice
-COPY --chown=root:root --chmod=644 ./auth-server/mumble_auth.py /home/node/auth-server/mumble_auth.py
+COPY --chmod=644 ./auth-server/mumble_auth.py /home/node/auth-server/mumble_auth.py
 COPY --chmod=444 ./auth-server/websockify_auth.py /home/node/auth-server/websockify_auth.py
 COPY --chmod=444 ./auth-server/websockify_runner.py /home/node/auth-server/websockify_runner.py
 

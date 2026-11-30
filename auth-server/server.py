@@ -701,6 +701,15 @@ class AuthHandler(http.server.BaseHTTPRequestHandler):
             self.send_json(401, {'error': 'Invalid or expired token'})
             return
 
+        self._send_authenticated_response(user, provider_config, token, is_tunnel_authorization)
+
+    def _send_authenticated_response(
+        self,
+        user: dict,
+        provider_config: dict,
+        token: str,
+        is_tunnel_authorization: bool,
+    ) -> None:
         roles = _extract_roles(user, provider_config['rolesClaim'])
         guacamole_user = get_guacamole_user(roles)
         if guacamole_user is None:

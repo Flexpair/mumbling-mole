@@ -78,6 +78,11 @@ class TestMurmurIceIntegration(unittest.TestCase):
                 server.authenticator_proxy.authenticate('Unknown User', 'invalid-token', [], '', False),
                 (-2, '', []),
             )
+            self.assertEqual(server.authenticator_proxy.getInfo(identity.user_id), (False, {}))
+            self.assertEqual(server.authenticator_proxy.nameToId(identity.username), identity.user_id)
+            self.assertEqual(server.authenticator_proxy.nameToId('Unknown User'), -2)
+            self.assertEqual(server.authenticator_proxy.idToName(identity.user_id), identity.username)
+            self.assertEqual(server.authenticator_proxy.idToName(-1), '')
             self.assertEqual(server.authenticator_proxy.idToTexture(identity.user_id), b'')
         finally:
             authenticator.stop()

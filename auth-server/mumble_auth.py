@@ -228,19 +228,25 @@ def _build_servant(authenticator, mumble_server_module):
             identity = result
             return identity.user_id, identity.username, []
 
-        def getInfo(self, user_id, current):
+        def get_info(self, user_id, current):
             return False, {}
 
-        def nameToId(self, name, current):
+        def name_to_id(self, name, current):
             identity = self.authenticator.get_by_username(name)
             return identity.user_id if identity else -2
 
-        def idToName(self, user_id, current):
+        def id_to_name(self, user_id, current):
             identity = self.authenticator.get_by_id(user_id)
             return identity.username if identity else ''
 
-        def idToTexture(self, user_id, current):
+        def id_to_texture(self, user_id, current):
             return b''
+
+        # Preserve the operation names required by Murmur's Slice interface.
+        getInfo = get_info
+        nameToId = name_to_id
+        idToName = id_to_name
+        idToTexture = id_to_texture
 
     return Servant
 
