@@ -193,7 +193,7 @@ const handleTabListKeydown = (event) => {
       break;
     case 'End':
       event.preventDefault();
-      selectTab(tabOrder.at(-1));
+      selectTab(tabOrder[tabOrder.length - 1]);
       break;
   }
 };
