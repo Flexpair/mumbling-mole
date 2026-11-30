@@ -21,7 +21,7 @@ const vueApp = {
 };
 jest.unstable_mockModule('../../app/auth/AuthFactory', () => ({ default: { create: () => auth } }));
 jest.unstable_mockModule('vue', () => ({ createApp: () => vueApp }));
-jest.unstable_mockModule('pinia', () => ({ createPinia: () => ({ install() {} }), setActivePinia: jest.fn() }));
+jest.unstable_mockModule('pinia', () => ({ createPinia: () => ({ install() {/* empty */} }), setActivePinia: jest.fn() }));
 jest.unstable_mockModule('../../app/components/App.vue', () => ({ default: {} }));
 jest.unstable_mockModule('../../app/plugins/pinia-debug', () => ({ createPiniaDebugPlugin: jest.fn() }));
 jest.unstable_mockModule('../../app/stores/userStore', () => ({ useUserStore: () => ({}) }));
