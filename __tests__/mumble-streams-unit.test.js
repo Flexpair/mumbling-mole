@@ -439,6 +439,54 @@ describe('mumble-streams Unit Tests', () => {
         expect(packet.source).toBe(1);
       });
 
+      test('decodes 4- and 5-byte varints at their upper bound without sign wrap', async () => {
+        const decoder = new Decoder('server');
+        const dataPromise = waitForDecoderData(decoder);
+
+        const buffer = Buffer.from([
+          0x80,                          // Opus header
+          0xEF, 0xFF, 0xFF, 0xFF,        // Source session ID: 4-byte varint (value=0x0FFFFFFF)
+          0xF0, 0xFF, 0xFF, 0xFF, 0xFF,  // Sequence number: 5-byte varint (value=0xFFFFFFFF)
+          0x00                           // Frame length
+        ]);
+        decoder.write(buffer);
+        const packet = await dataPromise;
+        expect(packet.source).toBe(0x0FFFFFFF);
+        expect(packet.seqNum).toBe(0xFFFFFFFF);
+      });
+
+      test('decodes negative recursive varint (0xF8 prefix) with a 32-bit magnitude', async () => {
+        const decoder = new Decoder('client');
+        const dataPromise = waitForDecoderData(decoder);
+
+        const buffer = Buffer.from([
+          0x80,                                // Opus header
+          0xF8, 0xF0, 0x80, 0x00, 0x00, 0x00,  // Sequence number: ~0x80000000 (value=-0x80000001)
+          0x00                                 // Frame length
+        ]);
+        decoder.write(buffer);
+        const packet = await dataPromise;
+        expect(packet.seqNum).toBe(-0x80000001);
+      });
+
+      test.each([
+        // [description, truncated varint bytes]
+        ['2-byte', [0x80]],
+        ['3-byte', [0xC0, 0x01]],
+        ['4-byte', [0xE1, 0x02, 0x03]],
+        ['5-byte', [0xF0, 0xFF, 0xFF, 0xFF]],
+        ['negative recursive', [0xF8, 0xE1]]
+      ])('rejects truncated %s varint', async (desc, varint) => {
+        const decoder = new Decoder('server');
+        const outcome = new Promise((resolve) => {
+          decoder.once('data', (packet) => resolve({ packet }));
+          decoder.once('debug', (msg, reason) => resolve({ reason }));
+        });
+
+        decoder.write(Buffer.from([0x20, ...varint])); // Ping header + truncated timestamp
+        expect(await outcome).toEqual({ reason: 'invalid timestamp' });
+      });
+
       test('handles shout target (target=1)', async () => {
         const decoder = new Decoder('server');
         const dataPromise = waitForDecoderData(decoder);

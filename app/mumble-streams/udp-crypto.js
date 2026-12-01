@@ -259,10 +259,19 @@ function ocbEncrypt(plainText, cipherText, nonce, aesEncrypt) {
 
   let len = plainText.length;
   while (len > BLOCK_SIZE) {
-    // Sending a second-to-last block of 0^120 || len lets attackers forge OCB2
-    // packets (IACR ePrint 2019/311), so flip one bit of it like upstream Mumble.
-    const flipABit = len <= 2 * BLOCK_SIZE &&
-      plainText.subarray(0, BLOCK_SIZE - 1).every((byte) => byte === 0);
+    // Counter-cryptanalysis described in section 9 of https://eprint.iacr.org/2019/311
+    // (ported from Mumble's CryptStateOCB2). For an attack, the second to last block
+    // must be all 0 except for the last byte. Digital silence produces such blocks
+    // frequently, so flip a bit instead of dropping the packet.
+    let flipABit = false;
+    if (len - BLOCK_SIZE <= BLOCK_SIZE) {
+      let sum = 0;
+      for (let i = 0; i < BLOCK_SIZE - 1; i++) {
+        sum |= plainText[i];
+      }
+      flipABit = sum === 0;
+    }
+
     S2(delta);
     XOR(tmp, delta, plainText);
     if (flipABit) {
@@ -328,9 +337,15 @@ function ocbDecrypt(cipherText, plainText, nonce, aesEncrypt, aesDecrypt) {
   XOR(checksum, checksum, tmp);
   tmp.copy(plainText, 0, 0, len);
 
-  // OCB2 forgeries (IACR ePrint 2019/311) decrypt the final block to delta ^ len,
-  // which differs from delta only in the last byte; reject those like upstream Mumble.
-  if (tmp.compare(delta, 0, BLOCK_SIZE - 1, 0, BLOCK_SIZE - 1) === 0) {
+  // Counter-cryptanalysis described in section 9 of https://eprint.iacr.org/2019/311
+  // (ported from Mumble's CryptStateOCB2). In a forgery the padded last block in
+  // `tmp` equals `delta ^ len(n)`, and `len` only ever modifies the last byte, so
+  // reject the packet when all remaining bytes match `delta`.
+  let diff = 0;
+  for (let i = 0; i < BLOCK_SIZE - 1; i++) {
+    diff |= tmp[i] ^ delta[i];
+  }
+  if (diff === 0) {
     return null;
   }
 

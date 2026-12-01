@@ -54,7 +54,7 @@ fi
 
 echo "🚀 Starting websockify..."
 nohup ./docker-entrypoint.sh > /tmp/entrypoint.log 2>&1 &
-echo $! > /tmp/entrypoint.pid
+echo "$!" > /tmp/entrypoint.pid
 
 echo "📝 Dev server PID: $(cat /tmp/entrypoint.pid)"
 echo "📋 Logs: tail -f /tmp/entrypoint.log"
