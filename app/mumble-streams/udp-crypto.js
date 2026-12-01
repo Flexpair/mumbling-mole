@@ -197,7 +197,7 @@ class UdpCrypt {
     const tag = ocbDecrypt(cipherText.subarray(4), plainText, this._decryptIV,
         encrypt.update.bind(encrypt), decrypt.update.bind(decrypt));
 
-    if (tag.compare(cipherText, 1, 4, 0, 3) !== 0) {
+    if (!tag || tag.compare(cipherText, 1, 4, 0, 3) !== 0) {
       this._decryptIV = saveiv;
       return null;
     }
@@ -259,11 +259,30 @@ function ocbEncrypt(plainText, cipherText, nonce, aesEncrypt) {
 
   let len = plainText.length;
   while (len > BLOCK_SIZE) {
+    // Counter-cryptanalysis described in section 9 of https://eprint.iacr.org/2019/311
+    // (ported from Mumble's CryptStateOCB2). For an attack, the second to last block
+    // must be all 0 except for the last byte. Digital silence produces such blocks
+    // frequently, so flip a bit instead of dropping the packet.
+    let flipABit = false;
+    if (len - BLOCK_SIZE <= BLOCK_SIZE) {
+      let sum = 0;
+      for (let i = 0; i < BLOCK_SIZE - 1; i++) {
+        sum |= plainText[i];
+      }
+      flipABit = sum === 0;
+    }
+
     S2(delta);
     XOR(tmp, delta, plainText);
+    if (flipABit) {
+      tmp[0] ^= 1;
+    }
     tmp = aesEncrypt(tmp);
     XOR(cipherText, delta, tmp);
     XOR(checksum, checksum, plainText);
+    if (flipABit) {
+      checksum[0] ^= 1;
+    }
     len -= BLOCK_SIZE;
     plainText = plainText.slice(BLOCK_SIZE);
     cipherText = cipherText.slice(BLOCK_SIZE);
@@ -317,6 +336,18 @@ function ocbDecrypt(cipherText, plainText, nonce, aesEncrypt, aesDecrypt) {
   XOR(tmp, tmp, pad);
   XOR(checksum, checksum, tmp);
   tmp.copy(plainText, 0, 0, len);
+
+  // Counter-cryptanalysis described in section 9 of https://eprint.iacr.org/2019/311
+  // (ported from Mumble's CryptStateOCB2). In a forgery the padded last block in
+  // `tmp` equals `delta ^ len(n)`, and `len` only ever modifies the last byte, so
+  // reject the packet when all remaining bytes match `delta`.
+  let diff = 0;
+  for (let i = 0; i < BLOCK_SIZE - 1; i++) {
+    diff |= tmp[i] ^ delta[i];
+  }
+  if (diff === 0) {
+    return null;
+  }
 
   S3(delta);
   XOR(tmp, delta, checksum);
