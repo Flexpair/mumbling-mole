@@ -259,10 +259,9 @@ function ocbEncrypt(plainText, cipherText, nonce, aesEncrypt) {
 
   let len = plainText.length;
   while (len > BLOCK_SIZE) {
-    // Counter-cryptanalysis described in section 9 of https://eprint.iacr.org/2019/311
-    // (ported from Mumble's CryptStateOCB2). For an attack, the second to last block
-    // must be all 0 except for the last byte. Digital silence produces such blocks
-    // frequently, so flip a bit instead of dropping the packet.
+    // Counter-cryptanalysis from section 9 of https://eprint.iacr.org/2019/311
+    // requires flipping a bit when the second-to-last block is zero except for
+    // its last byte. This preserves delivery of digital silence.
     let flipABit = false;
     if (len - BLOCK_SIZE <= BLOCK_SIZE) {
       let sum = 0;
@@ -337,10 +336,7 @@ function ocbDecrypt(cipherText, plainText, nonce, aesEncrypt, aesDecrypt) {
   XOR(checksum, checksum, tmp);
   tmp.copy(plainText, 0, 0, len);
 
-  // Counter-cryptanalysis described in section 9 of https://eprint.iacr.org/2019/311
-  // (ported from Mumble's CryptStateOCB2). In a forgery the padded last block in
-  // `tmp` equals `delta ^ len(n)`, and `len` only ever modifies the last byte, so
-  // reject the packet when all remaining bytes match `delta`.
+  // A forged final block equals delta except for its length byte.
   let diff = 0;
   for (let i = 0; i < BLOCK_SIZE - 1; i++) {
     diff |= tmp[i] ^ delta[i];

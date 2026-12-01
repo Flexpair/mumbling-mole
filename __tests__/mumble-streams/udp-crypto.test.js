@@ -3,6 +3,7 @@
  * 
  * Tests for the UDP encryption/decryption used in Mumble protocol
  */
+import crypto from 'node:crypto';
 import { describe, it, expect, beforeEach } from '@jest/globals';
 import UdpCrypt, { BLOCK_SIZE } from '../../app/mumble-streams/udp-crypto.js';
 
@@ -474,6 +475,100 @@ describe('UdpCrypt', () => {
       expect(receiver.decrypt(forgeOneBlockPacket(packet))).toBeNull();
       expect(receiver.decrypt(packet)).toEqual(expected);
     });
+  });
+});
+
+// OCB2 encodes the bit length of a full final block as 15 zero bytes followed by 128.
+const LEN_FULL_BLOCK = Buffer.alloc(BLOCK_SIZE);
+LEN_FULL_BLOCK[BLOCK_SIZE - 1] = 128;
+
+function xor(a, b) {
+  return Buffer.from(a.map((byte, i) => byte ^ b[i]));
+}
+
+// AES block function E_K(x): the first AES-CTR keystream block for counter x.
+function aesBlock(key, block) {
+  return crypto.createCipheriv('aes-128-ctr', key, block).update(Buffer.alloc(BLOCK_SIZE));
+}
+
+// Multiplication by 2 in GF(2^128), which OCB2 uses to derive per-block offsets.
+function double(block) {
+  const out = Buffer.alloc(BLOCK_SIZE);
+  for (let i = 0; i < BLOCK_SIZE - 1; i++) {
+    out[i] = (block[i] << 1) | (block[i + 1] >> 7);
+  }
+  out[BLOCK_SIZE - 1] = (block[BLOCK_SIZE - 1] << 1) ^ ((block[0] >> 7) * 0x87);
+  return out;
+}
+
+// Two-block ciphertext from a peer without the encrypt-side countermeasure.
+function legacyTwoBlockCipherText(key, nonce, firstBlock, secondBlock) {
+  const firstDelta = double(aesBlock(key, nonce));
+  const secondDelta = double(firstDelta);
+  return Buffer.concat([
+    xor(aesBlock(key, xor(firstBlock, firstDelta)), firstDelta),
+    xor(secondBlock, aesBlock(key, xor(LEN_FULL_BLOCK, secondDelta))),
+  ]);
+}
+
+// Minimal OCB2 forgery: an encryption of LEN_FULL_BLOCK || knownSecondBlock
+// yields a one-block packet whose tag is known without the key.
+function forgeOneBlockPacket(ivByte, twoBlockCipherText, knownSecondBlock) {
+  const tag = xor(twoBlockCipherText.subarray(BLOCK_SIZE), knownSecondBlock);
+  return Buffer.concat([
+    Buffer.from([ivByte, tag[0], tag[1], tag[2]]),
+    xor(twoBlockCipherText.subarray(0, BLOCK_SIZE), LEN_FULL_BLOCK),
+  ]);
+}
+
+describe('UdpCrypt OCB2 XEX* countermeasures (https://eprint.iacr.org/2019/311)', () => {
+  const key = Buffer.from('000102030405060708090a0b0c0d0e0f', 'hex');
+  const knownBlock = Buffer.alloc(BLOCK_SIZE, 42);
+  let sender, receiver;
+
+  beforeEach(() => {
+    sender = new UdpCrypt({ good: 0, late: 0, lost: 0 });
+    sender.setKey(key);
+    sender.setEncryptIV(Buffer.alloc(BLOCK_SIZE));
+
+    receiver = new UdpCrypt({ good: 0, late: 0, lost: 0 });
+    receiver.setKey(key);
+    receiver.setDecryptIV(Buffer.alloc(BLOCK_SIZE));
+  });
+
+  it('rejects the minimal forgery built from an observed packet', () => {
+    const packet = sender.encrypt(Buffer.concat([LEN_FULL_BLOCK, knownBlock]));
+
+    const forged = forgeOneBlockPacket(packet[0], packet.subarray(4), knownBlock);
+
+    expect(receiver.decrypt(forged)).toBeNull();
+  });
+
+  it('rejects the forgery when the peer lacks the encrypt-side countermeasure', () => {
+    const packet = sender.encrypt(Buffer.concat([LEN_FULL_BLOCK, knownBlock]));
+    const legacyCipherText = legacyTwoBlockCipherText(
+        key, sender.getEncryptIV(), LEN_FULL_BLOCK, knownBlock);
+    // The final block is unaffected by the countermeasure, which validates the emulation.
+    expect(legacyCipherText.subarray(BLOCK_SIZE)).toEqual(packet.subarray(4 + BLOCK_SIZE));
+
+    const forged = forgeOneBlockPacket(packet[0], legacyCipherText, knownBlock);
+
+    expect(receiver.decrypt(forged)).toBeNull();
+  });
+
+  it('delivers silent packets with one bit of the second to last block flipped', () => {
+    const silence = Buffer.alloc(2 * BLOCK_SIZE);
+    const expected = Buffer.from(silence);
+    expected[0] ^= 1;
+
+    expect(receiver.decrypt(sender.encrypt(silence))).toEqual(expected);
+  });
+
+  it('round-trips packets of every length up to three blocks', () => {
+    for (let length = 0; length <= 3 * BLOCK_SIZE; length++) {
+      const plainText = Buffer.alloc(length, 0x5a);
+      expect(receiver.decrypt(sender.encrypt(plainText))).toEqual(plainText);
+    }
   });
 });
 
