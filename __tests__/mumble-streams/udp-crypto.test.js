@@ -349,6 +349,69 @@ describe('UdpCrypt', () => {
     });
   });
 
+  describe('OCB2 forgery countermeasures (IACR ePrint 2019/311)', () => {
+    const key = Buffer.from('000102030405060708090a0b0c0d0e0f', 'hex');
+    const iv = Buffer.from('00112233445566778899aabbccddeeff', 'hex');
+    const lengthBlock = Buffer.alloc(BLOCK_SIZE);
+    lengthBlock[BLOCK_SIZE - 1] = BLOCK_SIZE * 8;
+    const dataBlock = Buffer.alloc(BLOCK_SIZE, 42);
+
+    const xor = (a, b) => Buffer.from(a.map((byte, i) => byte ^ b[i]));
+    const packetBlock = (packet, index) =>
+      packet.subarray(4 + index * BLOCK_SIZE, 4 + (index + 1) * BLOCK_SIZE);
+
+    const createPeer = () => {
+      const peer = new UdpCrypt({ good: 0, late: 0, lost: 0 });
+      peer.setKey(key);
+      peer.setEncryptIV(Buffer.from(iv));
+      peer.setDecryptIV(Buffer.from(iv));
+      return peer;
+    };
+
+    it('should keep producing the OCB2 test vectors used by Mumble', () => {
+      // draft-krovetz-ocb-00 uses key = nonce = 00..0f, and encrypt() increments the IV first
+      const sender = new UdpCrypt();
+      sender.setKey(key);
+      sender.setEncryptIV(Buffer.from('ff0002030405060708090a0b0c0d0e0f', 'hex'));
+
+      const packet = sender.encrypt(Buffer.from([...Array(40).keys()]));
+
+      expect(packet.toString('hex')).toBe('00' + '9db0cd' +
+        'f75d6bc8b4dc8d66b836a2b08b32a6369f1cd3c5228d79fd6c267f5f6aa7b231c7dfb9d59951ae9c');
+    });
+
+    it('should flip the low bit of a forgery-enabling block like upstream Mumble', () => {
+      const plainText = Buffer.concat([lengthBlock, dataBlock]);
+      const expected = Buffer.from(plainText);
+      expected[0] ^= 1;
+
+      expect(createPeer().decrypt(createPeer().encrypt(plainText))).toEqual(expected);
+    });
+
+    it('should reject the minimal forgery built from a captured packet', () => {
+      const packet = createPeer().encrypt(Buffer.concat([lengthBlock, dataBlock]));
+      const forgedTag = xor(packetBlock(packet, 1), dataBlock).subarray(0, 3);
+      const forgedBlock = xor(packetBlock(packet, 0), lengthBlock);
+
+      expect(createPeer().decrypt(Buffer.concat([packet.subarray(0, 1), forgedTag, forgedBlock])))
+        .toBeNull();
+    });
+
+    it('should reject the forgery enabled by a sender without the countermeasure', () => {
+      // Replaying the nonce yields the same AES outputs that a single forgery-enabling
+      // packet from an unpatched sender leaks, so the forged packet is identical.
+      const threeBlocks = createPeer().encrypt(Buffer.concat([lengthBlock, dataBlock, dataBlock]));
+      const twoBlocks = createPeer().encrypt(Buffer.concat([dataBlock, dataBlock]));
+      const forgedTag = xor(packetBlock(twoBlocks, 1), dataBlock).subarray(0, 3);
+      const forgedBlock = xor(packetBlock(threeBlocks, 0), lengthBlock);
+      const receiver = createPeer();
+
+      expect(receiver.decrypt(Buffer.concat([threeBlocks.subarray(0, 1), forgedTag, forgedBlock])))
+        .toBeNull();
+      expect(receiver.getDecryptIV()).toEqual(iv);
+    });
+  });
+
   describe('OCB2 known-answer vectors and XEX* countermeasure', () => {
     // The OCB-AES-128 vectors from draft-krovetz-ocb-00 (also used by Mumble's TestCrypt)
     // use key = nonce = 00..0f. encrypt() increments the IV first, so the first packet
