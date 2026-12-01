@@ -67,7 +67,7 @@ services:
   nginx:
     container_name: nginx_container
     restart: always
-    image: nginx
+    image: nginx:1.30.8
     environment:
       - SSL_DOMAIN=${SSL_DOMAIN:-localhost}
     volumes:
