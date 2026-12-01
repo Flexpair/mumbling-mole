@@ -14,6 +14,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { execSync } from 'node:child_process';
+import { inspect } from 'node:util';
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
@@ -301,6 +302,7 @@ try {
   }
   
 } catch (error) {
-  console.error('❌ Build failed:', error);
-  process.exit(1);
+  process.stderr.write(`❌ Build failed: ${inspect(error)}\n`);
+  // Set exitCode instead of calling process.exit() so piped stderr is fully flushed
+  process.exitCode = 1;
 }
