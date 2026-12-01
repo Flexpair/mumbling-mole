@@ -349,6 +349,70 @@ describe('UdpCrypt', () => {
       }
     });
   });
+
+  describe('OCB2 known-answer vectors and XEX* countermeasure', () => {
+    // The OCB-AES-128 vectors from draft-krovetz-ocb-00 (also used by Mumble's TestCrypt)
+    // use key = nonce = 00..0f. encrypt() increments the IV first, so the first packet
+    // sent from this IV uses that nonce.
+    const key = Buffer.from('000102030405060708090a0b0c0d0e0f', 'hex');
+    const iv = Buffer.from('ff0002030405060708090a0b0c0d0e0f', 'hex');
+    const lenBlock = Buffer.alloc(BLOCK_SIZE);
+    lenBlock[BLOCK_SIZE - 1] = BLOCK_SIZE * 8;
+    const attackPlainText = Buffer.concat([lenBlock, Buffer.alloc(BLOCK_SIZE, 42)]);
+
+    function createPeer() {
+      const peer = new UdpCrypt({ good: 0, late: 0, lost: 0 });
+      peer.setKey(Buffer.from(key));
+      peer.setEncryptIV(Buffer.from(iv));
+      peer.setDecryptIV(Buffer.from(iv));
+      return peer;
+    }
+
+    // Minimal forgery from https://eprint.iacr.org/2019/311: given the packet for
+    // `len(128) || M2`, the one-block ciphertext `C1 ^ len(128)` with the tag `M2 ^ C2`
+    // authenticates under the same nonce.
+    function forgeOneBlockPacket(packet) {
+      const forged = Buffer.alloc(4 + BLOCK_SIZE);
+      forged[0] = packet[0];
+      for (let i = 0; i < 3; i++) {
+        forged[1 + i] = attackPlainText[BLOCK_SIZE + i] ^ packet[4 + BLOCK_SIZE + i];
+      }
+      for (let i = 0; i < BLOCK_SIZE; i++) {
+        forged[4 + i] = packet[4 + i] ^ lenBlock[i];
+      }
+      return forged;
+    }
+
+    it('should match the OCB-AES-128 known-answer vectors', () => {
+      const plainText = Buffer.from(Array.from({ length: 40 }, (_, i) => i));
+      const packet = createPeer().encrypt(plainText);
+
+      expect(createPeer().encrypt(Buffer.alloc(0)).toString('hex')).toBe('00bf3108');
+      expect(packet.toString('hex')).toBe('009db0cd' +
+          'f75d6bc8b4dc8d66b836a2b08b32a6369f1cd3c5228d79fd6c267f5f6aa7b231c7dfb9d59951ae9c');
+      expect(createPeer().decrypt(packet)).toEqual(plainText);
+    });
+
+    it('should reject a forgery derived from an unpatched peer packet', () => {
+      // attackPlainText as encrypted by the previous version of this module (no countermeasure)
+      const legacyPacket = Buffer.from('001a4dde' +
+          '47cd9a349f26cb14827ee61e337864ecf4f8fd6c3d4a4d4daf916e2a86752e12', 'hex');
+      const receiver = createPeer();
+
+      expect(receiver.decrypt(forgeOneBlockPacket(legacyPacket))).toBeNull();
+      expect(receiver.decrypt(legacyPacket)).toEqual(attackPlainText);
+    });
+
+    it('should flip a bit in the attack block instead of dropping the packet', () => {
+      const packet = createPeer().encrypt(attackPlainText);
+      const receiver = createPeer();
+      const expected = Buffer.from(attackPlainText);
+      expected[0] ^= 1;
+
+      expect(receiver.decrypt(forgeOneBlockPacket(packet))).toBeNull();
+      expect(receiver.decrypt(packet)).toEqual(expected);
+    });
+  });
 });
 
 // OCB2 encodes the bit length of a full final block as 15 zero bytes followed by 128.

@@ -260,11 +260,17 @@ function ocbEncrypt(plainText, cipherText, nonce, aesEncrypt) {
   let len = plainText.length;
   while (len > BLOCK_SIZE) {
     // Counter-cryptanalysis from section 9 of https://eprint.iacr.org/2019/311
-    // (as in Mumble's CryptStateOCB2): the XEX* forgery needs the second to last
-    // block to be zero except for its last byte, so flip a bit of such blocks.
-    const isSecondToLastBlock = len - BLOCK_SIZE <= BLOCK_SIZE;
-    const flipABit = isSecondToLastBlock &&
-        plainText.subarray(0, BLOCK_SIZE - 1).every(byte => byte === 0);
+    // requires flipping a bit when the second-to-last block is zero except for
+    // its last byte. This preserves delivery of digital silence.
+    let flipABit = false;
+    if (len - BLOCK_SIZE <= BLOCK_SIZE) {
+      let sum = 0;
+      for (let i = 0; i < BLOCK_SIZE - 1; i++) {
+        sum |= plainText[i];
+      }
+      flipABit = sum === 0;
+    }
+
     S2(delta);
     XOR(tmp, delta, plainText);
     if (flipABit) {
@@ -330,10 +336,12 @@ function ocbDecrypt(cipherText, plainText, nonce, aesEncrypt, aesDecrypt) {
   XOR(checksum, checksum, tmp);
   tmp.copy(plainText, 0, 0, len);
 
-  // Counter-cryptanalysis from section 9 of https://eprint.iacr.org/2019/311:
-  // a forged final block decrypts to delta ^ len(...), which only differs from
-  // delta in its last byte.
-  if (tmp.compare(delta, 0, BLOCK_SIZE - 1, 0, BLOCK_SIZE - 1) === 0) {
+  // A forged final block equals delta except for its length byte.
+  let diff = 0;
+  for (let i = 0; i < BLOCK_SIZE - 1; i++) {
+    diff |= tmp[i] ^ delta[i];
+  }
+  if (diff === 0) {
     return null;
   }
 

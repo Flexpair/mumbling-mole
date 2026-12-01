@@ -678,7 +678,7 @@ async function main() {
     globalThis.__VUE_APP__ = mountedApp;
   } catch (error) {
     console.error('[VUE] Failed to mount App:', error);
-    // Fall back to showing an error message
+    // Fall back to a generic message; error details stay in the console log above
     const appElement = document.getElementById('app');
     appElement.innerHTML = '';
     const errorContainer = document.createElement('div');
@@ -693,10 +693,6 @@ async function main() {
     const p = document.createElement('p');
     p.textContent = 'Please refresh the page or contact support.';
     errorContainer.appendChild(p);
-
-    const pre = document.createElement('pre');
-    pre.textContent = error.message;
-    errorContainer.appendChild(pre);
 
     appElement.appendChild(errorContainer);
   }
