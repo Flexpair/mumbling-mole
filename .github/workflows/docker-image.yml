@@ -154,7 +154,10 @@ jobs:
             "$TEST_TAG" \
             -c '
               set -eu
-              ! python3 -c "import Ice" 2>/dev/null
+              if python3 -c "import Ice" 2>/dev/null; then
+                echo "Ice runtime must not be installed" >&2
+                exit 1
+              fi
               (cd /home/node/auth-server && python3 -c "import mumble_auth")
               python3 -m unittest discover -s /tmp/auth-server-tests -p test_ice_integration.py -v
             '
