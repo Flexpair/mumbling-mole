@@ -1,3 +1,4 @@
+import functools
 import hashlib
 import hmac
 import os
@@ -8,6 +9,8 @@ import time
 import unicodedata
 from pathlib import Path
 from typing import NamedTuple, Optional
+
+import murmur_ice
 
 MUMBLE_USER_ID_OFFSET = 1_000_000_000
 
@@ -216,41 +219,6 @@ class MumbleAuthenticator:
         return self._identities.get_by_username(username)
 
 
-def _build_servant(authenticator, mumble_server_module):
-    class Servant(mumble_server_module.ServerAuthenticator):
-        def __init__(self):
-            self.authenticator = authenticator
-
-        def authenticate(self, name, password, certificates, certificate_hash, certificate_strong, current):
-            result = self.authenticator.authenticate(name, password)
-            if isinstance(result, int):
-                return result, '', []
-            identity = result
-            return identity.user_id, identity.username, []
-
-        def get_info(self, user_id, current):
-            return False, {}
-
-        def name_to_id(self, name, current):
-            identity = self.authenticator.get_by_username(name)
-            return identity.user_id if identity else -2
-
-        def id_to_name(self, user_id, current):
-            identity = self.authenticator.get_by_id(user_id)
-            return identity.username if identity else ''
-
-        def id_to_texture(self, user_id, current):
-            return b''
-
-        # Preserve the operation names required by Murmur's Slice interface.
-        getInfo = get_info
-        nameToId = name_to_id
-        idToName = id_to_name
-        idToTexture = id_to_texture
-
-    return Servant
-
-
 class MurmurIceAuthenticator:
     def __init__(
         self,
@@ -263,7 +231,9 @@ class MurmurIceAuthenticator:
         self._authenticator = authenticator
         self._endpoint = endpoint
         self._secret = secret
-        self._callback_endpoint = callback_endpoint
+        self._callback_endpoint_text = callback_endpoint
+        self._meta = murmur_ice.parse_proxy(endpoint)
+        self._callback_endpoint = murmur_ice.parse_endpoint(callback_endpoint)
         self._ready = ready
         self._stop = threading.Event()
         self._thread = None
@@ -278,34 +248,17 @@ class MurmurIceAuthenticator:
             self._thread.join(timeout=5)
 
     def _serve(self) -> None:
-        import Ice
-
-        slice_path = Path('/usr/local/share/mumble/MumbleServer.ice')
-        slice_dir = Ice.getSliceDir()
-        include = f'-I{slice_dir} ' if slice_dir else ''
-        Ice.loadSlice(f'{include}{slice_path}')
-        import MumbleServer
-
-        communicator = Ice.initialize([
-            '--Ice.Default.InvocationTimeout=5000',
-            '--Ice.Override.ConnectTimeout=5000',
-        ])
-        adapter = communicator.createObjectAdapterWithEndpoints(
-            'MumbleAuthenticator', self._callback_endpoint
+        adapter = murmur_ice.IceObjectAdapter(
+            self._callback_endpoint,
+            murmur_ice.Identity('MumbleAuthenticator'),
+            functools.partial(murmur_ice.dispatch_server_authenticator, self._authenticator),
         )
-        servant = _build_servant(self._authenticator, MumbleServer)()
-        adapter.add(servant, Ice.stringToIdentity('MumbleAuthenticator'))
-        adapter.activate()
-        callback = MumbleServer.ServerAuthenticatorPrx.uncheckedCast(
-            adapter.createProxy(Ice.stringToIdentity('MumbleAuthenticator'))
-        )
-        meta_proxy = communicator.stringToProxy(self._endpoint)
-        context = {'secret': self._secret}
+        adapter.start()
 
         try:
             while not self._stop.is_set():
                 try:
-                    self._attach_authenticator(MumbleServer, meta_proxy, callback, context)
+                    self._attach_authenticator(adapter.proxy)
                 except Exception as error:
                     self._ready.clear()
                     print(
@@ -315,23 +268,16 @@ class MurmurIceAuthenticator:
                 self._stop.wait(2)
         finally:
             self._ready.clear()
-            adapter.destroy()
-            communicator.destroy()
+            adapter.close()
 
-    def _attach_authenticator(self, mumble_server_module, meta_proxy, callback, context) -> None:
-        meta = mumble_server_module.MetaPrx.checkedCast(meta_proxy)
-        if meta is None:
-            raise RuntimeError('Murmur Meta proxy unavailable')
-        servers = meta.getBootedServers(context)
-        for server in servers:
-            server.setAuthenticator(callback, context)
-        if servers:
+    def _attach_authenticator(self, callback: murmur_ice.Proxy) -> None:
+        if murmur_ice.attach_authenticator(self._meta, callback, self._secret):
             self._ready.set()
         else:
             self._ready.clear()
 
     def _redact(self, message: str) -> str:
-        for sensitive in (self._secret, self._endpoint, self._callback_endpoint):
+        for sensitive in (self._secret, self._endpoint, self._callback_endpoint_text):
             if sensitive:
                 message = message.replace(sensitive, '[redacted]')
         return message
