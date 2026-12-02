@@ -1,6 +1,4 @@
 /**
- * @jest-environment jsdom
- * 
  * Tests for credentials-service.js
  * Validates the frontend service that fetches server credentials after auth
  */

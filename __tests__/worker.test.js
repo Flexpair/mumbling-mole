@@ -1,6 +1,3 @@
-/**
- * @jest-environment jsdom
- */
 import { jest } from "@jest/globals";
 import { EventEmitter } from "node:events";
 

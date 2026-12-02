@@ -17,12 +17,16 @@ describe('useLocalStorage', () => {
 
   beforeEach(async () => {
     mockStorage = {};
-    globalThis.localStorage = {
-      getItem: jest.fn((key) => mockStorage[key] ?? null),
-      setItem: jest.fn((key, value) => { mockStorage[key] = value; }),
-      removeItem: jest.fn((key) => { delete mockStorage[key]; }),
-      clear: jest.fn(() => { mockStorage = {}; }),
-    };
+    Object.defineProperty(globalThis, 'localStorage', {
+      value: {
+        getItem: jest.fn((key) => mockStorage[key] ?? null),
+        setItem: jest.fn((key, value) => { mockStorage[key] = value; }),
+        removeItem: jest.fn((key) => { delete mockStorage[key]; }),
+        clear: jest.fn(() => { mockStorage = {}; }),
+      },
+      writable: true,
+      configurable: true
+    });
     
     // Import after setting up mocks
     const module = await import('../../app/composables/useLocalStorage.js');
@@ -151,7 +155,11 @@ describe('useClipboard', () => {
     mockClipboard = {
       writeText: jest.fn().mockResolvedValue(undefined),
     };
-    globalThis.navigator = { clipboard: mockClipboard };
+    Object.defineProperty(globalThis, 'navigator', {
+      value: { clipboard: mockClipboard },
+      writable: true,
+      configurable: true
+    });
     
     const module = await import('../../app/composables/useClipboard.js');
     useClipboard = module.useClipboard;

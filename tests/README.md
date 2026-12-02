@@ -55,6 +55,8 @@ Jest uses the jsdom environment and Node's experimental VM module support. It di
 **/__tests__/**/*.test.js
 ```
 
+The environment is defined in `jest.jsdom-environment.cjs` on top of `@jest/environment-jsdom-abstract`, so it uses the `jsdom` version pinned in `package.json`. Every test runs in it by default; do not add `@jest-environment jsdom` docblocks, because `jest-environment-jsdom` is not installed.
+
 Playwright files under `tests/playwright/` are excluded from Jest. Coverage is collected from `app/**/*.js` with generated files, entry-point barrels, and AudioWorklet processors excluded. The configured global minimums are 80% for statements, branches, functions, and lines.
 
 The unit runner is:

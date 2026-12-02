@@ -1,8 +1,4 @@
 /**
- * @jest-environment jsdom
- */
-
-/**
  * Integration Test: Server-State Synchronization
  * 
  * PURPOSE: Guarantee 100% synchronization between UI state and server state

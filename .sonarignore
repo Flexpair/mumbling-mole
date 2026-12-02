@@ -10,4 +10,5 @@ tests/
 jest.config.js
 jest.setup.js
 jest.text-transformer.cjs
+jest.jsdom-environment.cjs
 playwright.config.js

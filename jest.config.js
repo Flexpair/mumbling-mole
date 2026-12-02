@@ -9,7 +9,7 @@
 
 export default {
   // Use jsdom to simulate browser environment
-  testEnvironment: 'jsdom',
+  testEnvironment: '<rootDir>/jest.jsdom-environment.cjs',
 
   // ES modules support
   transform: {
