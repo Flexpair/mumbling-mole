@@ -265,7 +265,7 @@ try {
   // Build info (generated at build time, needed at runtime)
   copyFile('app/build-info.json', 'build-info.json');
   
-  console.log('✅ Static files copied');
+  process.stdout.write('✅ Static files copied\n');
   
   // Validate build output
   const indexHtmlPath = path.join('dist', 'index.html');
