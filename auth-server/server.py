@@ -773,8 +773,11 @@ class ThreadedHTTPServer(socketserver.ThreadingMixIn, http.server.HTTPServer):
                     b'HTTP/1.1 503 Service Unavailable\r\n'
                     b'Connection: close\r\nContent-Length: 0\r\n\r\n'
                 )
-            except OSError:
-                pass
+            except OSError as e:
+                print(
+                    f'[AUTH] {client_address[0]} - Could not send 503 overload response '
+                    f'({type(e).__name__}: {e})'
+                )
             finally:
                 self.shutdown_request(request)
             return
