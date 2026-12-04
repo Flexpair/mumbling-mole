@@ -43,6 +43,21 @@ def _reply(request_id, params):
     return b'IceP\x01\x00\x01\x00\x02\x00' + struct.pack('<i', 14 + len(body)) + body
 
 
+def _endpoint(protocol, host, port, timeout=60000):
+    data = _string(host) + struct.pack('<ii', port, timeout) + b'\x00'
+    return struct.pack('<h', protocol) + _encapsulation(data)
+
+
+def _proxy(identity, endpoints, adapter_id=None):
+    body = _string(identity) + _string('') + b'\x00' + b'\x00' + b'\x00'
+    body += bytes([len(endpoints)])
+    for endpoint in endpoints:
+        body += endpoint
+    if adapter_id is not None:
+        body += _string(adapter_id)
+    return body
+
+
 class FakeMurmurMeta:
     """Answers registration requests with hand-built Ice 1.0 wire bytes."""
 
@@ -162,6 +177,35 @@ class TestMurmurIceProtocol(unittest.TestCase):
                 connection.invoke(murmur_ice.Proxy(murmur_ice.Identity('Other'), endpoints), 'ice_ping', 0, {})
             with self.assertRaisesRegex(murmur_ice.IceRequestError, 'dispatch failure 4'):
                 connection.invoke(self.murmur.callback_proxy, 'setTexture', 0, {})
+
+    def test_proxy_with_only_non_tcp_endpoint_does_not_read_adapter_id(self):
+        non_tcp_endpoint = _endpoint(2, '10.0.0.1', 6503)
+        following = _proxy('Second', [_endpoint(1, '127.0.0.1', 6502)])
+        reader = murmur_ice._Reader(_proxy('First', [non_tcp_endpoint]) + following)
+
+        first = reader.proxy()
+        second = reader.proxy()
+
+        self.assertIsNotNone(first)
+        self.assertIsNotNone(second)
+        self.assertEqual(first.identity.name, 'First')
+        self.assertEqual(first.endpoints, ())
+        self.assertEqual(second.identity.name, 'Second')
+        self.assertEqual(second.endpoints[0].host, '127.0.0.1')
+
+    def test_proxy_without_endpoints_still_reads_adapter_id(self):
+        with_adapter = _proxy('First', [], adapter_id='Adapter')
+        following = _proxy('Second', [_endpoint(1, '127.0.0.1', 6502)])
+        reader = murmur_ice._Reader(with_adapter + following)
+
+        first = reader.proxy()
+        second = reader.proxy()
+
+        self.assertIsNotNone(first)
+        self.assertIsNotNone(second)
+        self.assertEqual(first.identity.name, 'First')
+        self.assertEqual(first.endpoints, ())
+        self.assertEqual(second.identity.name, 'Second')
 
 
 if __name__ == '__main__':

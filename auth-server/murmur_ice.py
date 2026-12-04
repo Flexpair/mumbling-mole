@@ -6,11 +6,14 @@ Implements only the subset of the publicly documented Ice wire protocol
 GPL-2.0-only ZeroC Ice runtime with this AGPL-3.0 project.
 """
 
+import logging
 import shlex
 import socket
 import struct
 import threading
 from typing import Callable, NamedTuple, Optional
+
+logger = logging.getLogger(__name__)
 
 _MAGIC = b'IceP'
 _HEADER = struct.Struct('<4sBBBBBBi')
@@ -219,15 +222,16 @@ class _Reader:
         self.bool()  # secure
         if self.encoding_minor >= 1:
             self._take(4)  # protocol and encoding versions
+        endpoint_count = self.size()
         endpoints = []
-        for _ in range(self.size()):
+        for _ in range(endpoint_count):
             endpoint_type = self.short()
             endpoint_data = self.encapsulation()
             if endpoint_type == _TCP_ENDPOINT_TYPE:
                 endpoints.append(TcpEndpoint(
                     endpoint_data.string(), endpoint_data.int(), endpoint_data.int()
                 ))
-        if not endpoints:
+        if endpoint_count == 0:
             self.string()  # adapter id
         return Proxy(identity, tuple(endpoints), facet)
 
@@ -375,8 +379,8 @@ class IceConnection:
     def close(self) -> None:
         try:
             _send_message(self._socket, CLOSE_CONNECTION)
-        except OSError:
-            pass
+        except OSError as error:
+            logger.debug('Ice close message failed; closing socket anyway: %s', error)
         finally:
             self._socket.close()
 
@@ -451,6 +455,7 @@ def dispatch_server_authenticator(authenticator, operation: str, params: _Reader
         params.string()  # certificate hash
         params.bool()  # strong certificate
         outcome = authenticator.authenticate(name, password)
+        # Ice encodes out-parameters in declaration order, then the return value.
         if isinstance(outcome, int):
             result.string('')
             result.string_seq([])
@@ -514,8 +519,8 @@ class IceObjectAdapter:
         for connection in connections:
             try:
                 connection.shutdown(socket.SHUT_RDWR)
-            except OSError:
-                pass
+            except OSError as error:
+                logger.debug('Ignoring shutdown failure on Ice connection: %s', error)
 
     def _accept_loop(self) -> None:
         while not self._stop.is_set():
