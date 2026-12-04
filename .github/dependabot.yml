@@ -5,6 +5,8 @@ updates:
     schedule:
       interval: daily
       timezone: "Europe/Berlin"
+    cooldown:
+      default-days: 7
     open-pull-requests-limit: 5
     groups:
       protobuf:
