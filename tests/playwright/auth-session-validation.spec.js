@@ -460,9 +460,9 @@ test.describe('Identity session validation', () => {
     await expect(page.locator('dialog.connect-dialog[open]')).toHaveCount(1);
     await page.evaluate(() => { globalThis.mumbleUi.connectDialog.visible = false; });
     await expect(page.locator('dialog.connect-dialog[open]')).toHaveCount(0);
-    before = requestCount();
+    const beforeRefocus = requestCount();
     await page.evaluate(() => globalThis.dispatchEvent(new Event('focus')));
-    await expect.poll(requestCount).toBeGreaterThan(before);
+    await expect.poll(requestCount).toBeGreaterThan(beforeRefocus);
     await expect.poll(() => page.evaluate(() => globalThis.__completedValidations)).toBe(3);
     await expect(page.locator('dialog.connect-dialog[open]')).toHaveCount(0);
   });

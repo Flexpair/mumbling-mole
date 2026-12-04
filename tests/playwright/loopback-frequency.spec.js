@@ -422,7 +422,6 @@ test.describe('Loopback Frequency Test', () => {
       // Release button so we can start a fresh tone for the mute test
       console.log('🎹 Releasing piano button after frequency validation...');
       await pianoButton.dispatchEvent('mouseup');
-      console.log('✅ Piano button released (mouseup event dispatched)');
     });
 
     await test.step('Mute in loopback mode and verify frequency clears', async () => {
