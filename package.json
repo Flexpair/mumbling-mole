@@ -21,7 +21,7 @@
     "test:loopback:headed": "playwright test loopback-frequency.spec.js --headed",
     "test:loopback:debug": "playwright test loopback-frequency.spec.js --debug",
     "validate:markdown": "./scripts/validate-markdown-structure.sh",
-    "check:deps": "npx depcheck --config .depcheckrc",
+    "check:deps": "knip --dependencies",
     "generate:proto": "./scripts/generate-proto.sh",
     "update:proto": "curl -o app/mumble-streams/Mumble.proto https://raw.githubusercontent.com/mumble-voip/mumble/master/src/Mumble.proto && npm run generate:proto"
   },
@@ -30,7 +30,7 @@
   "repository": "Flexpair/mumbling-mole",
   "homepage": "https://github.com/Flexpair",
   "engines": {
-    "node": ">=22.12.0"
+    "node": "^22.22.2 || ^24.15.0 || >=26.0.0"
   },
   "files": [
     "dist"
@@ -38,16 +38,18 @@
   "devDependencies": {
     "@esbuild-plugins/node-globals-polyfill": "0.2.3",
     "@esbuild-plugins/node-modules-polyfill": "0.2.2",
+    "@jest/environment-jsdom-abstract": "30.5.2",
     "@jest/globals": "30.5.2",
     "@playwright/test": "1.65.1",
-    "depcheck": "1.4.7",
+    "@vue/compiler-sfc": "3.5.46",
     "dotenv": "18.0.10",
     "esbuild": "0.28.2",
     "esbuild-plugin-vue3": "0.5.1",
     "esbuild-sass-plugin": "3.7.0",
     "jest": "30.5.2",
-    "jest-environment-jsdom": "30.5.2",
+    "jsdom": "31.0.1",
     "keyboardjs": "2.8.1",
+    "knip": "6.50.0",
     "libopus.js": "0.0.1",
     "protobufjs": "8.8.1",
     "protobufjs-cli": "2.7.1",
@@ -64,10 +66,6 @@
     "magic-string": "0.30.10",
     "js-yaml": ">=4.3.2 <5",
     "lodash": "4.18.1",
-    "depcheck": {
-      "js-yaml": ">=4.3.2 <5",
-      "minimatch": "npm:minimatch-fast@0.4.1"
-    },
     "@babel/core": "7.29.7",
     "linkify-it": "5.0.2",
     "markdown-it": "14.3.3",
@@ -76,7 +74,7 @@
     "protobufjs-cli": { "glob": "14.0.7" },
     "test-exclude": { "glob": "14.0.7", "minimatch": "11.0.10" },
     "glob": { "minimatch": "11.0.10" },
-    "multimatch": { "minimatch": "npm:minimatch-fast@0.4.1" },
+    "rollup-plugin-node-polyfills": { "rollup-plugin-inject": "npm:@rollup/plugin-inject@5.0.5" },
     "jest-config": {
       "deepmerge": "npm:@stackline/deepmerge@1.1.0",
       "glob": "14.0.7"

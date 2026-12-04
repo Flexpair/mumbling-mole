@@ -12,6 +12,10 @@ updates:
       protobuf:
         patterns:
           - "protobufjs*"
+      vue:
+        patterns:
+          - "vue"
+          - "@vue/*"
     labels:
       - dependencies
       - npm

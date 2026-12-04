@@ -27,7 +27,7 @@ async function setupTestEnvironment() {
   jest.clearAllMocks();
   mockNetlifyIdentity = createMockNetlifyIdentity();
   consoleWarnSpy = jest.spyOn(console, 'warn').mockImplementation(() => {});
-  globalThis.window = globalThis.window || {};
+  globalThis.window ||= {};
   globalThis.window.netlifyIdentity = mockNetlifyIdentity;
   const module = await import('../../app/auth/NetlifyIdentityAdapter.js');
   NetlifyIdentityAdapter = module.default;

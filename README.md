@@ -64,7 +64,7 @@ Other scripts:
 | `npm run test:loopback:headed` | Loopback test with a visible browser |
 | `npm run test:loopback:debug` | Loopback test in Playwright debug mode |
 | `npm run audit:ci` | Dependency vulnerability gate |
-| `npm run check:deps` | Dependency usage check with `depcheck` |
+| `npm run check:deps` | Dependency usage check with `knip` |
 | `npm run validate:markdown` | Repository Markdown structure check |
 
 See [tests/README.md](tests/README.md) for the test prerequisites and [tests/playwright/README.md](tests/playwright/README.md) for browser-test details.

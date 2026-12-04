@@ -1,0 +1,13 @@
+{
+  "$schema": "https://unpkg.com/knip@6/schema-jsonc.json",
+  // esbuild entry points from build-esbuild.mjs
+  "entry": ["app/{index,config,theme,worker}.js", "app/audio/{encode,decode}-worker.js"],
+  "ignoreDependencies": [
+    // Loaded by esbuild-plugin-vue3, which does not declare it as a dependency
+    "@vue/compiler-sfc",
+    // Provides pbjs for scripts/generate-proto.sh
+    "protobufjs-cli",
+    // Pinned devDependency without a direct import
+    "ws"
+  ]
+}
