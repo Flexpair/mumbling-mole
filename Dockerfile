@@ -25,7 +25,7 @@ RUN apt-get update && apt-get install -y --no-install-recommends software-proper
 ENV PATH="/opt/venv/bin:${PATH}"
 
 # User node anlegen
-RUN useradd -m -U -s /bin/bash node && \
+RUN useradd --no-log-init -m -U -s /bin/bash node && \
     chown -R node:node /home/node && \
     mkdir -p /var/lib/mumble-auth && \
     chown node:node /var/lib/mumble-auth

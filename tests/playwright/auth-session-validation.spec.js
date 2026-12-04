@@ -454,9 +454,9 @@ test.describe('Identity session validation', () => {
     await expect.poll(requestCount).toBeGreaterThan(before);
     await expect(page.getByText('Unable to verify your session. Check your connection and try again.')).toBeVisible();
     status = 200;
-    before = requestCount();
+    const beforeLogin = requestCount();
     await page.evaluate(() => { globalThis.netlifyIdentity.store.user = { id: 'replacement' }; });
-    await expect.poll(requestCount).toBeGreaterThan(before);
+    await expect.poll(requestCount).toBeGreaterThan(beforeLogin);
     await expect(page.locator('dialog.connect-dialog[open]')).toHaveCount(1);
     await page.evaluate(() => { globalThis.mumbleUi.connectDialog.visible = false; });
     await expect(page.locator('dialog.connect-dialog[open]')).toHaveCount(0);

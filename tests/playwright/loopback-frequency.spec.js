@@ -72,29 +72,30 @@ test.describe('Loopback Frequency Test', () => {
     // Handle the GitHub Codespaces interstitial only when the current page is
     // actually on the forwarded Codespaces domain. This avoids false positives
     // on the real app page.
-    console.log('🔍 Checking for GitHub Codespaces interstitial page...');
-    try {
-      const isCodespacesInterstitial = /(?:app\.github\.dev|github\.dev)/i.test(page.url());
-      if (!isCodespacesInterstitial) {
-        console.log('ℹ️  Not on a Codespaces forwarding URL; skipping interstitial handling');
-      } else {
-        const continueButton = page
-          .getByRole('button', { name: /open in browser/i })
-          .or(page.getByRole('link', { name: /open in browser/i }))
-          .first();
-
-        if (await continueButton.isVisible({ timeout: 2000 }).catch(() => false)) {
-          console.log('✅ Found Codespaces interstitial action, clicking...');
-          await continueButton.click();
-          await expect(continueButton).toHaveCount(0, { timeout: 10000 });
-          console.log('✅ Passed Codespaces interstitial');
+    await test.step('Handle GitHub Codespaces interstitial', async () => {
+      try {
+        const isCodespacesInterstitial = /(?:app\.github\.dev|github\.dev)/i.test(page.url());
+        if (!isCodespacesInterstitial) {
+          console.log('ℹ️  Not on a Codespaces forwarding URL; skipping interstitial handling');
         } else {
-          console.log('ℹ️  No Codespaces interstitial action button found');
+          const continueButton = page
+            .getByRole('button', { name: /open in browser/i })
+            .or(page.getByRole('link', { name: /open in browser/i }))
+            .first();
+
+          if (await continueButton.isVisible({ timeout: 2000 }).catch(() => false)) {
+            console.log('✅ Found Codespaces interstitial action, clicking...');
+            await continueButton.click();
+            await expect(continueButton).toHaveCount(0, { timeout: 10000 });
+            console.log('✅ Passed Codespaces interstitial');
+          } else {
+            console.log('ℹ️  No Codespaces interstitial action button found');
+          }
         }
+      } catch {
+        console.log('ℹ️  No Codespaces interstitial page detected');
       }
-    } catch {
-      console.log('ℹ️  No Codespaces interstitial page detected');
-    }
+    });
     
     // Handle Netlify Identity login
     console.log('🔐 Checking for Netlify Identity login...');
