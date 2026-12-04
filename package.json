@@ -30,7 +30,7 @@
   "repository": "Flexpair/mumbling-mole",
   "homepage": "https://github.com/Flexpair",
   "engines": {
-    "node": ">=22.0.0"
+    "node": ">=22.12.0"
   },
   "files": [
     "dist"
@@ -55,12 +55,12 @@
     "rtimer": "0.1.0",
     "sass": "1.108.2",
     "vue": "3.5.46",
-    "ws": "8.23.0"
+    "ws": "8.23.1"
   },
   "overrides": {
     "browserslist": "4.28.8",
     "baseline-browser-mapping": "2.11.20",
-    "ws": "8.23.0",
+    "ws": "8.23.1",
     "magic-string": "0.30.10",
     "js-yaml": ">=4.3.2 <5",
     "lodash": "4.18.1",
@@ -71,16 +71,18 @@
     "@babel/core": "7.29.7",
     "linkify-it": "5.0.2",
     "markdown-it": "14.3.3",
-    "@jest/reporters": { "glob": "14.0.2" },
-    "jest-runtime": { "glob": "14.0.2" },
-    "protobufjs-cli": { "glob": "14.0.2" },
-    "test-exclude": { "glob": "14.0.2", "minimatch": "11.0.1" },
-    "glob": { "minimatch": "11.0.1" },
+    "@jest/reporters": { "glob": "14.0.7" },
+    "jest-runtime": { "glob": "14.0.7" },
+    "protobufjs-cli": { "glob": "14.0.7" },
+    "test-exclude": { "glob": "14.0.7", "minimatch": "11.0.10" },
+    "glob": { "minimatch": "11.0.10" },
     "multimatch": { "minimatch": "npm:minimatch-fast@0.4.1" },
     "jest-config": {
       "deepmerge": "npm:@stackline/deepmerge@1.1.0",
-      "glob": "14.0.2"
-    }
+      "glob": "14.0.7"
+    },
+    "picomatch@^4": "4.0.7",
+    "parse5": "8.1.1"
   },
   "dependencies": {
     "pinia": "4.1.0"
