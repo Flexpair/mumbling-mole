@@ -665,13 +665,31 @@ class TestThreadedHTTPServer(unittest.TestCase):
 
         # Closing with unread request bytes can yield a reset on Linux and EOF on macOS.
         try:
-            self.assertEqual(client.recv(4096), b'')
+            data_after_response = client.recv(4096)
         except ConnectionResetError:
-            pass
+            data_after_response = b''
+        self.assertEqual(data_after_response, b'')
 
         stalled_client.sendall(b'\r\n')
         self.assertTrue(stalled_client.recv(4096).startswith(b'HTTP/1.0 200 OK\r\n'))
         self.finished.get(timeout=2)
+        self.assert_health_request_succeeds()
+
+    def test_undeliverable_overload_response_is_logged_and_request_closed(self):
+        self.assertTrue(self.server._request_slots.acquire(blocking=False))
+        request = MagicMock()
+        request.sendall.side_effect = BrokenPipeError(32, 'Broken pipe')
+
+        with patch.object(self.server, 'shutdown_request') as shutdown:
+            with patch('builtins.print') as mock_print:
+                self.submit(request)
+
+        mock_print.assert_called_once_with(
+            '[AUTH] 127.0.0.1 - Could not send 503 overload response '
+            '(BrokenPipeError: [Errno 32] Broken pipe)'
+        )
+        shutdown.assert_called_once_with(request)
+        self.server._request_slots.release()
         self.assert_health_request_succeeds()
 
     @patch('server.urllib.request.build_opener')
