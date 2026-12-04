@@ -635,9 +635,10 @@ class TestThreadedHTTPServer(unittest.TestCase):
 
         # Closing with unread request bytes can yield a reset on Linux and EOF on macOS.
         try:
-            self.assertEqual(client.recv(4096), b'')
+            data_after_response = client.recv(4096)
         except ConnectionResetError:
-            pass
+            data_after_response = b''
+        self.assertEqual(data_after_response, b'')
 
         stalled_client.sendall(b'\r\n')
         self.assertTrue(stalled_client.recv(4096).startswith(b'HTTP/1.0 200 OK\r\n'))

@@ -30,7 +30,7 @@
   "repository": "Flexpair/mumbling-mole",
   "homepage": "https://github.com/Flexpair",
   "engines": {
-    "node": ">=22.0.0"
+    "node": ">=22.12.0"
   },
   "files": [
     "dist"
@@ -80,7 +80,9 @@
     "jest-config": {
       "deepmerge": "npm:@stackline/deepmerge@1.1.0",
       "glob": "14.0.7"
-    }
+    },
+    "picomatch@^4": "4.0.7",
+    "parse5": "8.1.1"
   },
   "dependencies": {
     "pinia": "4.1.0"
