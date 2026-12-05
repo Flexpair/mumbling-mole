@@ -157,4 +157,14 @@ COPY --chown=node:node --chmod=555 ./docker-entrypoint.sh /home/node/docker-entr
 USER node
 WORKDIR /home/node
 
+# The auth server runs in the background without a supervisor, so probe it on the loopback
+# URL websockify authorizes against; SKIP_TUNNEL=1 serves only static files on HOST:PORT.
+HEALTHCHECK --interval=30s --timeout=5s --start-period=10s --retries=3 \
+    CMD if [ "${SKIP_TUNNEL:-}" = 1 ]; then \
+            set -- "${HOST:-$(hostname -I | awk '{print $1}')}" "${PORT:-${SMOKE_HTTP_PORT:-8081}}" /; \
+        else \
+            set -- 127.0.0.1 "${AUTH_SERVER_PORT:-8082}" /api/health; \
+        fi; \
+        exec python3 -c 'import http.client, sys; c = http.client.HTTPConnection(sys.argv[1] or "0.0.0.0", int(sys.argv[2]), timeout=3); c.request("GET", sys.argv[3]); sys.exit(c.getresponse().status != 200)' "$@"
+
 ENTRYPOINT ["/usr/bin/tini", "--", "/home/node/docker-entrypoint.sh"]
