@@ -422,15 +422,15 @@ test.describe('Identity session validation', () => {
     await page.goto('/');
     await expect(page.locator('dialog.connect-dialog[open]')).toHaveCount(1);
     await page.evaluate(() => { globalThis.mumbleUi.connectDialog.visible = false; });
-    let before = requestCount();
+    const before = requestCount();
     status = 500;
     await page.evaluate(() => globalThis.dispatchEvent(new Event('focus')));
     await expect.poll(requestCount).toBeGreaterThan(before);
     await expect(page.getByText('Unable to verify your session. Check your connection and try again.')).toBeVisible();
-    before = requestCount();
+    const beforeRetry = requestCount();
     status = 200;
     await page.evaluate(() => globalThis.dispatchEvent(new Event('focus')));
-    await expect.poll(requestCount).toBeGreaterThan(before);
+    await expect.poll(requestCount).toBeGreaterThan(beforeRetry);
     await expect(page.getByText('Unable to verify your session. Check your connection and try again.')).toHaveCount(0);
     await expect(page.locator('dialog.connect-dialog[open]')).toHaveCount(0);
   });
