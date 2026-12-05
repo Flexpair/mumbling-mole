@@ -136,7 +136,7 @@ Default production startup runs the WebSocket tunnel and authentication service 
 | `MUMBLE_SERVER` | Mumble TCP endpoint as `host:port`; the Dev Container uses `murmur:64738`. |
 | `MURMUR_ICE_ENDPOINT` | Murmur Meta ICE proxy, reachable only on the private container network. |
 | `MURMUR_ICE_SECRET` | Murmur ICE write secret. Configure the matching `icesecretwrite` value on Murmur. |
-| `MURMUR_AUTH_CALLBACK_ENDPOINT` | Private endpoint Murmur uses to reach the auth service's ICE authenticator. |
+| `MURMUR_AUTH_CALLBACK_ENDPOINT` | Private endpoint Murmur uses to reach the auth service's ICE authenticator. Use a TCP endpoint with an explicit, non-wildcard host, for example `tcp -h mumble -p 6503`. |
 | `MUMBLE_IDENTITY_DB` | Path to a persistent SQLite identity registry; mount persistent storage at this path. |
 | `GUAC_ADMIN_PASSWORD` | Guacamole credential for the `admin` role, required when the authentication service starts. |
 | `GUAC_EDITOR_PASSWORD` | Guacamole credential for the `editor` role, required when the authentication service starts. |

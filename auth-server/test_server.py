@@ -303,21 +303,7 @@ class TestMumbleIdentityAuthentication(unittest.TestCase):
 
 
 class TestMurmurIceAuthenticator(unittest.TestCase):
-    def _build_authenticator(self, meta_proxy_class, slice_dir='/tmp'):
-        adapter = MagicMock()
-        communicator = MagicMock()
-        communicator.createObjectAdapterWithEndpoints.return_value = adapter
-        fake_ice = SimpleNamespace(
-            loadSlice=MagicMock(),
-            getSliceDir=MagicMock(return_value=slice_dir),
-            initialize=MagicMock(return_value=communicator),
-            stringToIdentity=MagicMock(side_effect=lambda identity: identity),
-        )
-        fake_mumble_server = SimpleNamespace(
-            ServerAuthenticator=object,
-            ServerAuthenticatorPrx=SimpleNamespace(uncheckedCast=MagicMock(side_effect=lambda proxy: proxy)),
-            MetaPrx=meta_proxy_class,
-        )
+    def _build_authenticator(self):
         ready = MagicMock()
         authenticator = MurmurIceAuthenticator(
             MumbleAuthenticator(
@@ -326,16 +312,11 @@ class TestMurmurIceAuthenticator(unittest.TestCase):
             ),
             'Meta:tcp -h murmur -p 6502',
             'ice-secret',
-            'tcp -h mumble -p 6503',
+            'tcp -h 127.0.0.1 -p 0',
             ready,
         )
         self._stop_after_second_wait(authenticator)
-        return SimpleNamespace(
-            authenticator=authenticator,
-            fake_ice=fake_ice,
-            fake_mumble_server=fake_mumble_server,
-            ready=ready,
-        )
+        return authenticator, ready
 
     @staticmethod
     def _stop_after_second_wait(authenticator):
@@ -351,57 +332,46 @@ class TestMurmurIceAuthenticator(unittest.TestCase):
 
         authenticator._stop.wait = wait_for_retry
 
-    def test_meta_checked_cast_retries_until_murmur_is_available(self):
-        mumble_server = MagicMock()
-        meta = MagicMock()
-        meta.getBootedServers.return_value = [mumble_server]
-        meta_proxy_class = SimpleNamespace(
-            checkedCast=MagicMock(side_effect=[
-                RuntimeError('Murmur is starting: ice-secret Meta:tcp -h murmur -p 6502 tcp -h mumble -p 6503'),
-                meta,
-            ])
-        )
-        fixture = self._build_authenticator(meta_proxy_class, slice_dir='/tmp')
+    def test_attach_retries_until_murmur_is_available_and_redacts_errors(self):
+        authenticator, ready = self._build_authenticator()
+        attach = MagicMock(side_effect=[
+            ConnectionError('Murmur is starting: ice-secret Meta:tcp -h murmur -p 6502 tcp -h 127.0.0.1 -p 0'),
+            1,
+        ])
 
-        with patch('builtins.print') as mock_print, patch.dict(
-            sys.modules,
-            {'Ice': fixture.fake_ice, 'MumbleServer': fixture.fake_mumble_server},
-        ):
-            fixture.authenticator._serve()
+        with patch('builtins.print') as mock_print, patch('murmur_ice.attach_authenticator', attach):
+            authenticator._serve()
 
         mock_print.assert_called_once_with(
             '[AUTH] Murmur authenticator unavailable; retrying '
-            '(RuntimeError: Murmur is starting: [redacted] [redacted] [redacted])'
+            '(ConnectionError: Murmur is starting: [redacted] [redacted] [redacted])'
         )
-        self.assertEqual(meta_proxy_class.checkedCast.call_count, 2)
-        mumble_server.setAuthenticator.assert_called_once()
-        fixture.ready.set.assert_called_once()
-        self.assertEqual(fixture.ready.clear.call_count, 2)
+        self.assertEqual(attach.call_count, 2)
+        meta, callback, secret = attach.call_args.args
+        self.assertEqual(meta.identity.name, 'Meta')
+        self.assertEqual(callback.identity.name, 'MumbleAuthenticator')
+        self.assertEqual(secret, 'ice-secret')
+        ready.set.assert_called_once()
+        self.assertEqual(ready.clear.call_count, 2)
 
-    def test_server_authenticator_is_refreshed_across_successful_retries(self):
-        mumble_server = MagicMock()
-        mumble_server.id.return_value = 1
-        restarted_server = MagicMock()
-        restarted_server.id.return_value = 1
-        meta = MagicMock()
-        meta.getBootedServers.side_effect = [[mumble_server], [restarted_server]]
-        meta_proxy_class = SimpleNamespace(checkedCast=MagicMock(return_value=meta))
-        fixture = self._build_authenticator(meta_proxy_class, slice_dir=None)
+    def test_ready_is_cleared_when_no_virtual_server_is_booted(self):
+        authenticator, ready = self._build_authenticator()
 
-        with patch.dict(
-            sys.modules,
-            {'Ice': fixture.fake_ice, 'MumbleServer': fixture.fake_mumble_server},
+        with patch('murmur_ice.attach_authenticator', MagicMock(side_effect=[1, 0])):
+            authenticator._serve()
+
+        ready.set.assert_called_once()
+        self.assertEqual(ready.clear.call_count, 2)
+
+    def test_invalid_endpoints_fail_at_construction(self):
+        for endpoint, callback in (
+            ('Meta:ssl -h murmur -p 6502', 'tcp -h mumble -p 6503'),
+            ('Meta:tcp -h murmur -p 6502', 'tcp -h 0.0.0.0 -p 6503'),
+            ('Meta', 'tcp -h mumble -p 6503'),
         ):
-            fixture.authenticator._serve()
-
-        fixture.fake_ice.loadSlice.assert_called_once_with(
-                '/usr/local/share/mumble/MumbleServer.ice'
-        )
-        self.assertEqual(meta_proxy_class.checkedCast.call_count, 2)
-        mumble_server.setAuthenticator.assert_called_once()
-        restarted_server.setAuthenticator.assert_called_once()
-        self.assertEqual(fixture.ready.set.call_count, 2)
-        fixture.ready.clear.assert_called_once()
+            with self.subTest(endpoint=endpoint, callback=callback):
+                with self.assertRaises(ValueError):
+                    MurmurIceAuthenticator(MagicMock(), endpoint, 'secret', callback, MagicMock())
 
 
 class TestHashEmail(unittest.TestCase):

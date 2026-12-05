@@ -45,13 +45,9 @@ USER root
 
 # Build-Tools + Node.js Installation in einem Layer
 RUN apt-get update && apt-get install -y --no-install-recommends \
-    build-essential \
     ca-certificates \
     curl \
     git \
-    libbz2-dev \
-    libssl-dev \
-    python3.11-dev \
     xz-utils && \
     rm -rf /var/lib/apt/lists/* && \
     set -eux; \
@@ -82,17 +78,6 @@ ENV PATH="/usr/local/bin:/usr/local/sbin:/usr/sbin:/usr/bin:/sbin:/bin:${PATH}"
 
 # Projekt-Files kopieren und builden
 COPY --chown=node:node --chmod=755 ./ /home/node/
-RUN /opt/venv/bin/pip install --no-cache-dir --require-hashes \
-      -r /home/node/auth-server/requirements-ice.txt && \
-    find /opt/venv -type d \( -name __pycache__ -o -name .cache \) -prune -exec rm -rf {} + && \
-    find /opt/venv -type f -name '*.pyc' -delete && \
-    mkdir -p /usr/local/share/mumble && \
-    curl --proto "=https" -fsSL \
-      "https://raw.githubusercontent.com/mumble-voip/mumble/fc454676e79841f1c7d22207d979754502c6297b/src/murmur/MumbleServer.ice" \
-      -o /usr/local/share/mumble/MumbleServer.ice && \
-    printf '%s  %s\n' \
-      '6c0284627106d3a0acc4a3b9a9d2a762b1e30e54950e876057f71c5c8c67c750' \
-      /usr/local/share/mumble/MumbleServer.ice | sha256sum -c -
 USER node
 WORKDIR /home/node
 
@@ -159,12 +144,11 @@ FROM base-runtime AS prod
 COPY --from=builder --chown=node:node --chmod=555 /home/node/dist /home/node/dist
 
 # Create auth-server directory (needs 755 for directory traversal)
-RUN mkdir -p /home/node/auth-server /usr/local/share/mumble && \
-    chmod 755 /home/node/auth-server /usr/local/share/mumble
+RUN mkdir -p /home/node/auth-server && \
+    chmod 755 /home/node/auth-server
 COPY --chown=node:node --chmod=644 ./auth-server/server.py /home/node/auth-server/server.py
-COPY --from=builder /opt/venv /opt/venv
-COPY --from=builder --chown=root:root --chmod=644 /usr/local/share/mumble/MumbleServer.ice /usr/local/share/mumble/MumbleServer.ice
 COPY --chmod=644 ./auth-server/mumble_auth.py /home/node/auth-server/mumble_auth.py
+COPY --chmod=644 ./auth-server/murmur_ice.py /home/node/auth-server/murmur_ice.py
 COPY --chmod=444 ./auth-server/websockify_auth.py /home/node/auth-server/websockify_auth.py
 COPY --chmod=444 ./auth-server/websockify_runner.py /home/node/auth-server/websockify_runner.py
 

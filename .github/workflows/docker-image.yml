@@ -146,7 +146,7 @@ jobs:
           build-args: |
             GIT_COMMIT=${{ github.sha }}
 
-      - name: Run Murmur Ice integration test
+      - name: Run Murmur Ice protocol test
         run: |
           docker run --rm \
             --entrypoint /bin/sh \
@@ -154,7 +154,11 @@ jobs:
             "$TEST_TAG" \
             -c '
               set -eu
-              python3 -c "import Ice; from pathlib import Path; assert Path(\"/usr/local/share/mumble/MumbleServer.ice\").is_file()"
+              if python3 -c "import Ice" 2>/dev/null; then
+                echo "Ice runtime must not be installed" >&2
+                exit 1
+              fi
+              (cd /home/node/auth-server && python3 -c "import mumble_auth")
               python3 -m unittest discover -s /tmp/auth-server-tests -p test_ice_integration.py -v
             '
 
