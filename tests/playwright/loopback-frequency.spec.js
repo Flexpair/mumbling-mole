@@ -627,7 +627,6 @@ test.describe('Loopback Frequency Test', () => {
     await page.waitForTimeout(500);
     console.log('✅ Resources cleaned up');
 
-    console.log('\n✅ TEST PASSED: All scenarios validated successfully!');
     console.log('   ✅ Piano button and 440 Hz frequency detection');
     console.log('   ✅ Mute/deaf state affects frequency analyzer');
     console.log('   ✅ Mode switching (loopback → normal)');
