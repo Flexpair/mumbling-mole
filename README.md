@@ -34,7 +34,7 @@ npm run build:dev
 ./start-dev-server.sh
 ```
 
-The local browser entry point is <https://local.flexpair.app>. The development reverse proxy exposes HTTPS on port `443` and HTTP on port `80`; the application service listens on port `8081` and the authentication service on port `8082` inside the Compose network.
+The local browser entry point is <https://local.flexpair.app:8443>. The development reverse proxy publishes HTTPS to the host only on the unprivileged port `8443`; inside the Compose network it listens on port `443` (HTTPS) and port `80` (redirect to HTTPS), the application service on port `8081`, and the authentication service on port `8082`. Inside the Dev Container, `local.flexpair.app` resolves directly to the reverse proxy, so the in-container and Playwright URL remains <https://local.flexpair.app>.
 
 ## Build modes and npm scripts
 

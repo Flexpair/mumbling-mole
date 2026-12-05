@@ -76,8 +76,7 @@ services:
       - ./nginx/conf.d/options-ssl-nginx.conf:/etc/nginx/conf.d/options-ssl-nginx.conf:ro
       - ./letsencrypt:/etc/letsencrypt:ro
     ports:
-      - "443:443"
-      - "80:80"
+      - "8443:443"
     depends_on:
       - guacamole
       - mumble

@@ -4,7 +4,7 @@ set -euo pipefail
 echo "🔧 Starting dev server..."
 SCRIPT_DIR=$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")" && pwd)
 cd "${SCRIPT_DIR}"
-DEV_URL="${DEV_URL:-https://local.flexpair.app}"
+DEV_URL="${DEV_URL:-https://local.flexpair.app:8443}"
 
 # Check readiness by opening a local TCP connection instead of sending a
 # clear-text HTTP request. Both services are intentionally bound to the local
