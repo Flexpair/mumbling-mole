@@ -449,19 +449,20 @@ test.describe('Loopback Frequency Test', () => {
 
       expect(preMuteFreq).toBeGreaterThan(0);
 
-      console.log('   Programmatically muting via mumbleUi.requestMute while dialog remains open...');
-      await page.evaluate(() => {
-        const ui = globalThis.mumbleUi;
-        const thisUser = ui?.thisUser;
-        if (ui?.requestMute && thisUser) {
-          ui.requestMute(thisUser);
-        }
-      });
+      await test.step('Programmatically mute via mumbleUi.requestMute while connect dialog remains open', async () => {
+        await page.evaluate(() => {
+          const ui = globalThis.mumbleUi;
+          const thisUser = ui?.thisUser;
+          if (ui?.requestMute && thisUser) {
+            ui.requestMute(thisUser);
+          }
+        });
 
-      // Wait until selfMute flips to true so the audio gate can take effect
-      await page.waitForFunction(() => {
-        return globalThis.mumbleUi.selfMute === true;
-      }, { timeout: 2000 });
+        // Wait until selfMute flips to true so the audio gate can take effect
+        await page.waitForFunction(() => {
+          return globalThis.mumbleUi.selfMute === true;
+        }, { timeout: 2000 });
+      });
 
       await page.waitForTimeout(500);
 
