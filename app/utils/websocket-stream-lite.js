@@ -5,6 +5,7 @@
  * Creates a Duplex stream from a WebSocket connection
  */
 import { Duplex } from 'node:stream';
+import ensureDestroy from './stream-destroy.js';
 
 /**
  * Creates a Duplex stream wrapping a WebSocket
@@ -61,6 +62,7 @@ export default function websocketStream(target, protocols, options) {
       callback(error);
     }
   });
+  ensureDestroy(stream, () => socket.close());
 
   // Forward WebSocket events to stream
   socket.onmessage = (event) => {

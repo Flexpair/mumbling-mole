@@ -28,8 +28,8 @@ async function connect(address, options, { signal } = {}) {
       if (settled) return;
       settled = true;
       cleanup();
-      pendingStream.destroy();
       reject(abortError());
+      pendingStream.destroy();
     };
     const onError = (error) => {
       if (settled) return;
@@ -45,8 +45,8 @@ async function connect(address, options, { signal } = {}) {
       } catch (error) {
         settled = true;
         cleanup();
-        pendingStream.destroy();
         reject(error);
+        pendingStream.destroy();
         return;
       }
       connection.then(
@@ -60,8 +60,8 @@ async function connect(address, options, { signal } = {}) {
           if (settled) return;
           settled = true;
           cleanup();
-          pendingStream.destroy();
           reject(error);
+          pendingStream.destroy();
         }
       );
     };
