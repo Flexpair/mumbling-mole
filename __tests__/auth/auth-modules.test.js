@@ -22,6 +22,9 @@ class TestProvider extends AuthProvider {
   off() { /* Intentionally blank for testing */ }
 }
 
+// FALSE-POSITIVE: AuthProvider throws when constructed directly, so the contract tests
+// need a subclass that deliberately inherits every unimplemented base method.
+// no-dd-sa:javascript-best-practices/no-unnecessary-class
 class IncompleteProvider extends AuthProvider {}
 
 class AuthenticatedTestProvider extends AuthProvider {
