@@ -18,12 +18,14 @@ class AudioContextManager {
   userInteractionDetected = false;
   resumeAttempts = 0;
   onReadyCallbacks = [];
-  onSuspendCallbacks = [];
   onResumeCallbacks = [];
   suspendRequest = null;
   transitionRequest = Promise.resolve();
 
   constructor() {
+    // STATIC-ANALYSIS: Assigned here, not as a class field, because the
+    // no-unreachable rule misreports base-class fields as unreachable code
+    this.onSuspendCallbacks = [];
     this.setupUserInteractionDetection();
   }
 
