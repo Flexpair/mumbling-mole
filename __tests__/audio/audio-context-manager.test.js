@@ -97,6 +97,16 @@ describe('AudioContextManager', () => {
     expect(globalThis.AudioContext).toHaveBeenCalledTimes(1);
   });
 
+  test('initializes suspension callbacks on the singleton', async () => {
+    jest.resetModules();
+    const { default: manager } = await import('../../app/audio/audio-context-manager.js');
+    const callback = jest.fn();
+
+    expect(manager.onSuspendCallbacks).toEqual([]);
+    manager.onSuspend(callback);
+    expect(manager.onSuspendCallbacks).toEqual([callback]);
+  });
+
   test('suspends context', async () => {
     const context = await audioContextManager.getAudioContext();
     // Resume first so we can test suspending

@@ -168,7 +168,7 @@ done
 echo ""
 echo "📊 Validation Summary:"
 echo "  Total markdown files found: $(echo "$MARKDOWN_FILES" | grep -c "^")"
-echo "  Directories with markdown: ${#DIR_MD_COUNT[@]}"
+printf '  Directories with markdown: %d\n' "${#DIR_MD_COUNT[@]}"
 
 if [[ "$ERRORS" -gt 0 ]]; then
     echo -e "${RED}❌ Validation FAILED with $ERRORS error(s)${NC}"

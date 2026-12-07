@@ -7,6 +7,7 @@ import { useSettingsStore } from '../stores/settingsStore';
 import { useDialogStore } from '../stores/dialogStore';
 import { translate } from '../localize';
 import { clearCredentials, fetchCredentials } from '../auth/credentials-service.js';
+import { debugLog } from '../utils/debug-utils.js';
 import { startGuacamoleFrame } from './useGuacamole';
 import { registerExistingUsers, resetUIForConnection } from './useMumbleHelpers';
 import {
@@ -268,7 +269,7 @@ export function useConnectionLogic({ auth } = {}) {
     if (!isConnectionAttemptCurrent(attempt)) return;
 
     const logKey = voiceStore.isLoopbackMode ? 'logentry.connected_loopback' : 'logentry.connected';
-    console.log(translate(logKey));
+    debugLog('[useConnectionLogic]', translate(logKey));
   }
 
   function _resetConnection() {
