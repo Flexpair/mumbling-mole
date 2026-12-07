@@ -154,7 +154,9 @@ export function createApp(rootComponent) {
     mount(selector) {
       return {};
     },
-    unmount() {},
+    unmount() {
+      // No-op: mount() renders nothing, so there is nothing to tear down
+    },
   };
 }
 
