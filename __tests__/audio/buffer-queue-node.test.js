@@ -379,9 +379,7 @@ describe('BufferQueueNode - Error Handling', () => {
   });
 
   test('handles unsupported buffer type in Float32ArrayWrapper', () => {
-    expect(() => {
-      new Float32ArrayWrapper(1, false, [1, 2, 3]);
-    }).toThrow('Unsupported buffer type');
+    expect(() => new Float32ArrayWrapper(1, false, [1, 2, 3])).toThrow('Unsupported buffer type');
   });
 
   test('handles unsupported buffer type in Int16ArrayWrapper', () => {
