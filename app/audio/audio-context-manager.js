@@ -15,6 +15,8 @@ const AUDIO_CONFIG = {
 class AudioContextManager {
   audioContext = null;
   isInitialized = false;
+  // Class field initializers run on every construction, so this cannot be unreachable code.
+  // no-dd-sa:javascript-best-practices/no-unreachable
   userInteractionDetected = false;
   resumeAttempts = 0;
   onReadyCallbacks = [];
