@@ -21,9 +21,9 @@ class AudioContextManager {
   onSuspendCallbacks = [];
   onResumeCallbacks = [];
   suspendRequest = null;
-  transitionRequest = Promise.resolve();
 
   constructor() {
+    this.transitionRequest = Promise.resolve();
     this.setupUserInteractionDetection();
   }
 
