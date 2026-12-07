@@ -35,7 +35,7 @@ function isExpectedCurrentUser(currentUser, user, allowMissing) {
   return currentUser === user || (allowMissing && !currentUser);
 }
 
-function restoreSessionAfterTransientFailure(user, currentUser, widgetStillOwnsUser, savedSession, savedToken) {
+function restoreSessionAfterTransientFailure({ user, currentUser, widgetStillOwnsUser, savedSession, savedToken }) {
   if (!currentUser && widgetStillOwnsUser && savedSession && savedToken && !user.token) {
     try {
       if (!globalThis.localStorage?.getItem('gotrue.user')) {
@@ -76,7 +76,7 @@ async function handleIdentitySessionValidationFailure(identity, user, error, cle
   const widgetStillOwnsUser = identity.store?.user === user;
 
   if (!sessionRejected) {
-    restoreSessionAfterTransientFailure(user, currentUser, widgetStillOwnsUser, savedSession, savedToken);
+    restoreSessionAfterTransientFailure({ user, currentUser, widgetStillOwnsUser, savedSession, savedToken });
     throw error;
   }
 
