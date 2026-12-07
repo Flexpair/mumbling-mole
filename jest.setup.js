@@ -78,7 +78,7 @@ globalThis.AudioWorkletNode = class MockAudioWorkletNode {
 global.Worker = class Worker {
   constructor(stringUrl) {
     this.url = stringUrl;
-    this.onmessage = () => {};
+    this.onmessage = jest.fn();
     this.onerror = () => {/* empty */};
   }
   postMessage(msg) {
