@@ -69,7 +69,9 @@ async function clearRejectedIdentitySession(identity, user, clearStoredSession, 
   return null;
 }
 
-async function handleIdentitySessionValidationFailure(identity, user, error, clearStoredSession, clearWidgetUser, savedSession, savedToken) {
+async function handleIdentitySessionValidationFailure({
+  identity, user, error, clearStoredSession, clearWidgetUser, savedSession, savedToken
+}) {
   const sessionRejected = getIdentitySessionRejection(error) !== null ||
     [401, 403, 404].includes(error?.status);
   const currentUser = getCurrentUserOrThrowIfReplaced(identity, user, true);
@@ -97,7 +99,9 @@ export async function validateIdentitySession(identity, clearStoredSession = () 
   try {
     await user.getUserData();
   } catch (error) {
-    return await handleIdentitySessionValidationFailure(identity, user, error, clearStoredSession, clearWidgetUser, savedSession, savedToken);
+    return await handleIdentitySessionValidationFailure({
+      identity, user, error, clearStoredSession, clearWidgetUser, savedSession, savedToken
+    });
   }
 
   getCurrentUserOrThrowIfReplaced(identity, user);
