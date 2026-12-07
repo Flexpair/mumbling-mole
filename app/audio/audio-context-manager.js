@@ -19,6 +19,9 @@ class AudioContextManager {
   resumeAttempts = 0;
   onReadyCallbacks = [];
   onSuspendCallbacks = [];
+  // Fields of a class without `extends` are initialized on every construction,
+  // so this initializer is always reached (analyzer false positive).
+  // no-dd-sa:javascript-best-practices/no-unreachable
   onResumeCallbacks = [];
   suspendRequest = null;
   transitionRequest = Promise.resolve();
