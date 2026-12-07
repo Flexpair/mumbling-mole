@@ -36,7 +36,7 @@ jest.unstable_mockModule('vue', () => ({
     };
   },
   markRaw: (o) => o,
-  nextTick: async () => {},
+  nextTick: async () => {/* empty */},
   effectScope: () => ({ active: true, run: fn => fn(), stop: () => {} }),
   getCurrentScope: () => null
 }));

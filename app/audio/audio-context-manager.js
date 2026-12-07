@@ -15,10 +15,11 @@ const AUDIO_CONFIG = {
 class AudioContextManager {
   audioContext = null;
   isInitialized = false;
+  // Class field initializers run on every construction, so this cannot be unreachable code.
+  // no-dd-sa:javascript-best-practices/no-unreachable
   userInteractionDetected = false;
   resumeAttempts = 0;
   onReadyCallbacks = [];
-  onSuspendCallbacks = [];
   onResumeCallbacks = [];
   suspendRequest = null;
   transitionRequest = Promise.resolve();
@@ -341,6 +342,7 @@ class AudioContextManager {
 
 // Create global instance
 const audioContextManager = new AudioContextManager();
+audioContextManager.onSuspendCallbacks = [];
 // AUTOPLAY-POLICY: Registered here rather than in a constructor; a constructor without
 // super() makes static analysis (no-unreachable) report the class fields as unreachable
 audioContextManager.setupUserInteractionDetection();

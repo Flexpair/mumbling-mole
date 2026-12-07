@@ -14,7 +14,7 @@ jest.unstable_mockModule('vue', () => ({
   reactive: (o) => o,
   markRaw: (o) => o,
   nextTick: async () => {},
-  effectScope: () => ({ active: true, run: fn => fn(), stop: () => {} }),
+  effectScope: () => ({ active: true, run: fn => fn(), stop: () => {/* empty */} }),
   getCurrentScope: () => null,
   onScopeDispose: () => {},
   toRaw: (o) => o,
@@ -176,6 +176,7 @@ jest.unstable_mockModule('../../app/auth/credentials-service.js', () => ({
 
 const mockStartGuacamoleFrame = jest.fn();
 const mockLogoutForReauthentication = jest.fn().mockResolvedValue(undefined);
+const mockDebugLog = jest.fn();
 
 jest.unstable_mockModule('../../app/composables/useGuacamole.js', () => ({
   startGuacamoleFrame: mockStartGuacamoleFrame,
@@ -183,6 +184,10 @@ jest.unstable_mockModule('../../app/composables/useGuacamole.js', () => ({
 
 jest.unstable_mockModule('../../app/composables/useAuthLogout.js', () => ({
   logoutForReauthentication: mockLogoutForReauthentication,
+}));
+
+jest.unstable_mockModule('../../app/utils/debug-utils.js', () => ({
+  debugLog: mockDebugLog,
 }));
 
 const { useConnectionLogic } = await import('../../app/composables/useConnectionLogic.js');
@@ -434,6 +439,19 @@ describe('useConnectionLogic', () => {
       
       expect(mockDialogStore.showSampleRateDialog).not.toHaveBeenCalled();
       expect(mockVoiceStore.setupVoiceForConnection).toHaveBeenCalled();
+    });
+
+    it('should log the connection through the debug logger, not the console', async () => {
+      const consoleLogSpy = jest.spyOn(console, 'log').mockImplementation(() => {});
+
+      try {
+        await logic.connect('host', 64738, 'user', 'pass');
+
+        expect(mockDebugLog).toHaveBeenCalledWith('[useConnectionLogic]', 'logentry.connected');
+        expect(consoleLogSpy).not.toHaveBeenCalled();
+      } finally {
+        consoleLogSpy.mockRestore();
+      }
     });
 
     it('should replace an active loopback connection through the normal pipeline', async () => {
@@ -799,6 +817,12 @@ describe('useConnectionLogic', () => {
       await logic.connectLoopback('host', 64738, 'user', 'pass');
       
       expect(mockUserStore.selfMute).toBe(false);
+    });
+
+    it('should log the loopback connection through the debug logger', async () => {
+      await logic.connectLoopback('host', 64738, 'user', 'pass');
+
+      expect(mockDebugLog).toHaveBeenCalledWith('[useConnectionLogic]', 'logentry.connected_loopback');
     });
   });
 
