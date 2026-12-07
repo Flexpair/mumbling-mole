@@ -13,17 +13,19 @@ const AUDIO_CONFIG = {
 };
 
 class AudioContextManager {
-  audioContext = null;
-  isInitialized = false;
-  userInteractionDetected = false;
-  resumeAttempts = 0;
-  onReadyCallbacks = [];
-  onSuspendCallbacks = [];
-  onResumeCallbacks = [];
-  suspendRequest = null;
-  transitionRequest = Promise.resolve();
-
+  // STATE-INIT: Assign instance state here instead of using class fields, which the
+  // javascript-best-practices/no-unreachable rule reports as unreachable in this class
   constructor() {
+    this.audioContext = null;
+    this.isInitialized = false;
+    this.userInteractionDetected = false;
+    this.resumeAttempts = 0;
+    this.onReadyCallbacks = [];
+    this.onSuspendCallbacks = [];
+    this.onResumeCallbacks = [];
+    this.suspendRequest = null;
+    this.transitionRequest = Promise.resolve();
+
     this.setupUserInteractionDetection();
   }
 
