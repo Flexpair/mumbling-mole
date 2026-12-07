@@ -126,7 +126,9 @@ export function watchEffect(effect, options) {
 }
 
 // Lifecycle hooks (no-ops in tests)
-export function onMounted(hook) {}
+export function onMounted(hook) {
+  // No-op in tests - no component is ever mounted (getCurrentInstance() is null), so the hook never runs
+}
 export function onBeforeMount(hook) {}
 export function onBeforeUnmount(hook) {}
 export function onUnmounted(hook) {}
