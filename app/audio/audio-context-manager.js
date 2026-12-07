@@ -15,10 +15,11 @@ const AUDIO_CONFIG = {
 class AudioContextManager {
   audioContext = null;
   isInitialized = false;
+  // Class field initializers run on every construction, so this cannot be unreachable code.
+  // no-dd-sa:javascript-best-practices/no-unreachable
   userInteractionDetected = false;
   resumeAttempts = 0;
   onReadyCallbacks = [];
-  onSuspendCallbacks = [];
   // Fields of a class without `extends` are initialized on every construction,
   // so this initializer is always reached (analyzer false positive).
   // no-dd-sa:javascript-best-practices/no-unreachable
@@ -27,6 +28,9 @@ class AudioContextManager {
   transitionRequest = Promise.resolve();
 
   constructor() {
+    // STATIC-ANALYSIS: Assigned here, not as a class field, because the
+    // no-unreachable rule misreports base-class fields as unreachable code
+    this.onSuspendCallbacks = [];
     this.setupUserInteractionDetection();
   }
 

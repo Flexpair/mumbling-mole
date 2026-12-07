@@ -75,11 +75,14 @@ class FakeMurmurMeta:
         with connection:
             connection.sendall(VALIDATE_CONNECTION_MESSAGE)
             self.requests.append(_receive_message(connection))
-            server_proxy = (
-                _string('1') + _string('s') + b'\x00' + b'\x00\x00' + b'\x01'
-                + struct.pack('<h', 1)
-                + _encapsulation(_string('127.0.0.1') + struct.pack('<ii', self.port, 60000) + b'\x00')
-            )
+            server_proxy = b''.join([
+                _string('1'),
+                _string('s'),
+                b'\x00',
+                b'\x00\x00',
+                b'\x01',
+                _endpoint(1, '127.0.0.1', self.port),
+            ])
             connection.sendall(_reply(1, b'\x01' + server_proxy))
             header, body = _receive_message(connection)
             self.requests.append((header, body))
