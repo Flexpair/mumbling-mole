@@ -15,16 +15,18 @@ const AUDIO_CONFIG = {
 class AudioContextManager {
   audioContext = null;
   isInitialized = false;
+  // Class field initializers run on every construction, so this cannot be unreachable code.
+  // no-dd-sa:javascript-best-practices/no-unreachable
   userInteractionDetected = false;
   resumeAttempts = 0;
   onReadyCallbacks = [];
-  onSuspendCallbacks = [];
   onResumeCallbacks = [];
   transitionRequest = Promise.resolve();
 
   constructor() {
-    // ANALYZER-COMPAT: Kept out of the class fields above; Datadog's no-unreachable
-    // rule misreports instance fields as unreachable when the constructor has no super().
+    // STATIC-ANALYSIS: Assigned here, not as a class field, because the
+    // no-unreachable rule misreports base-class fields as unreachable code
+    this.onSuspendCallbacks = [];
     this.suspendRequest = null;
     this.setupUserInteractionDetection();
   }

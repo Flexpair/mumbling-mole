@@ -267,7 +267,7 @@ def get_nested_property(obj: dict, path: str) -> Any:
     return result
 
 
-def get_guacamole_user(roles: Any) -> Optional[str]:
+def get_guacamole_user(roles: object) -> Optional[str]:
     """Determine Guacamole user from an explicitly assigned application role."""
     if not isinstance(roles, list):
         return None

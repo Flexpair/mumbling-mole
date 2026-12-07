@@ -217,7 +217,7 @@ class UdpCrypt {
     let lost = 0;
     let late = 0;
     
-    if (((this._decryptIV[0] + 1) & 0xFF) == ivbyte) {
+    if (((this._decryptIV[0] + 1) & 0xFF) === ivbyte) {
       // In order as expected
       if (!this._handleIVUpdate(ivbyte)) {
         return null;
