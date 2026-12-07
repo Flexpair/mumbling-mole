@@ -155,7 +155,10 @@ export function useConnectionLogic({ auth } = {}) {
     // Auth check
     if (!auth) {
       console.error('[useConnectionLogic] Auth provider not available');
-      alert('Authentication system not initialized. Please refresh the page.');
+      dialogStore.showErrorDialog({
+        type: 'generic',
+        reason: 'Authentication system not initialized. Please refresh the page.',
+      });
       return;
     }
 

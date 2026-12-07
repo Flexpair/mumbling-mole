@@ -288,14 +288,18 @@ describe('useConnectionLogic', () => {
       expect(mockConnectionStore.connect).toHaveBeenNthCalledWith(2, 'host', 64738, MUMBLE_USERNAME, 'second-session', [], 'test-jwt-token');
     });
 
-    it('should alert when auth is not provided', async () => {
+    it('should show the error dialog when auth is not provided', async () => {
       const logicNoAuth = useConnectionLogic({});
       
       await logicNoAuth.connect('host', 64738, 'user', 'pass');
       
-      expect(globalThis.alert).toHaveBeenCalledWith(
-        'Authentication system not initialized. Please refresh the page.'
-      );
+      expect(mockDialogStore.showErrorDialog).toHaveBeenCalledWith({
+        type: 'generic',
+        reason: 'Authentication system not initialized. Please refresh the page.',
+      });
+      expect(globalThis.alert).not.toHaveBeenCalled();
+      expect(mockFetchCredentials).not.toHaveBeenCalled();
+      expect(mockConnectionStore.connect).not.toHaveBeenCalled();
     });
 
     it('should alert when user is not authenticated', async () => {
