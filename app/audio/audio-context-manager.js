@@ -18,18 +18,15 @@ class AudioContextManager {
   // Class field initializers run on every construction, so this cannot be unreachable code.
   // no-dd-sa:javascript-best-practices/no-unreachable
   userInteractionDetected = false;
+  // FALSE-POSITIVE: Without a superclass, instance fields always initialize on construction.
+  // no-dd-sa:javascript-best-practices/no-unreachable
   resumeAttempts = 0;
   onReadyCallbacks = [];
+  // Fields of a class without `extends` are initialized on every construction,
+  // so this initializer is always reached (analyzer false positive).
+  // no-dd-sa:javascript-best-practices/no-unreachable
   onResumeCallbacks = [];
   transitionRequest = Promise.resolve();
-
-  constructor() {
-    // STATIC-ANALYSIS: Assigned here, not as a class field, because the
-    // no-unreachable rule misreports base-class fields as unreachable code
-    this.onSuspendCallbacks = [];
-    this.suspendRequest = null;
-    this.setupUserInteractionDetection();
-  }
 
   // AUTOPLAY-POLICY: Detect user interactions to enable audio playback
   // Modern browsers require user interaction before allowing AudioContext to run
@@ -349,6 +346,9 @@ class AudioContextManager {
 
 // Create global instance
 const audioContextManager = new AudioContextManager();
+audioContextManager.onSuspendCallbacks = [];
+audioContextManager.suspendRequest = null;
+audioContextManager.setupUserInteractionDetection();
 
 // Export for use in other modules
 export default audioContextManager;
