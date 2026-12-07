@@ -144,7 +144,7 @@ class Encoder extends Transform {
  */
 class Decoder extends Transform {
   constructor(orig) {
-    if (orig != 'server' && orig != 'client') {
+    if (orig != 'server' && orig !== 'client') {
       throw new TypeError('orig has to be either "server" or "client"');
     }
 
