@@ -79,7 +79,7 @@ global.Worker = class Worker {
   constructor(stringUrl) {
     this.url = stringUrl;
     this.onmessage = jest.fn();
-    this.onerror = () => {};
+    this.onerror = () => {/* empty */};
   }
   postMessage(msg) {
     // No-op for tests unless mocked specifically

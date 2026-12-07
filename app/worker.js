@@ -67,15 +67,13 @@ function reject(reqId, value, transfer) {
 }
 
 function registerEventProxy(id, obj, event, transform) {
-  obj.on(event, function (_) {
+  obj.on(event, function forwardEvent(...args) {
     postMessage({
       clientId: id.client,
       channelId: id.channel,
       userId: id.user,
       event: event,
-      value: transform
-        ? transform(...arguments)
-        : Array.from(arguments),
+      value: transform ? transform(...args) : args,
     });
   });
 }
