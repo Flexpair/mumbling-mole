@@ -25,7 +25,7 @@ describe('MumbleProto Coverage', () => {
   };
 
   // Helper to verify unknown fields are skipped (covers default switch case)
-  const verifyUnknownField = (MessageType, validPayload) => {
+  const verifyUnknownField = (messageType, validPayload) => {
     const message = MessageType.create(validPayload);
     const buffer = MessageType.encode(message).finish();
     
