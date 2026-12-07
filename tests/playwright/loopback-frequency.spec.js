@@ -124,10 +124,11 @@ test.describe('Loopback Frequency Test', () => {
         await expect(loginTab).toBeVisible({ timeout: 5000 });
       } catch {
         // If nth(-1) doesn't work, try nth(0)
-        console.log('⏳ Trying first iframe instead...');
-        loginFrame = page.frameLocator(iframeSelector).nth(0);
-        loginTab = loginFrame.getByRole('button', { name: 'Log in' }).first();
-        await expect(loginTab).toBeVisible({ timeout: 10000 });
+        await test.step('Fall back to first Netlify Identity iframe', async () => {
+          loginFrame = page.frameLocator(iframeSelector).nth(0);
+          loginTab = loginFrame.getByRole('button', { name: 'Log in' }).first();
+          await expect(loginTab).toBeVisible({ timeout: 10000 });
+        });
       }
       console.log('✅ Found Netlify Identity iframe with content');
       
