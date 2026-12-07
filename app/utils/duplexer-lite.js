@@ -5,6 +5,7 @@
  * Creates a Duplex stream that pipes writes to a writable and reads from a readable
  */
 import { Duplex } from 'node:stream';
+import ensureDestroy from './stream-destroy.js';
 
 /**
  * Creates a Duplex stream that combines a writable and readable stream
@@ -64,5 +65,5 @@ export default function duplexer(writable, readable, options = {}) {
   duplex._writable = writable;
   duplex._readable = readable;
 
-  return duplex;
+  return ensureDestroy(duplex);
 }
