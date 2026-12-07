@@ -1251,7 +1251,7 @@ describe('mumble-client Client', () => {
       const mockOnVoice = jest.fn();
       client._userById[5] = { name: 'TestUser', _onVoice: mockOnVoice };
       
-      client._onVoice({
+      const voicePacket = {
         source: 5,
         seqNum: 1,
         codec: 'Opus',
@@ -1259,9 +1259,11 @@ describe('mumble-client Client', () => {
         frames: [Buffer.from([1, 2, 3])],
         position: null,
         end: false
-      });
-      
-      expect(mockOnVoice).toHaveBeenCalledWith(1, 'Opus', 'normal', [Buffer.from([1, 2, 3])], null, false);
+      };
+
+      client._onVoice(voicePacket);
+
+      expect(mockOnVoice).toHaveBeenCalledWith(voicePacket);
     });
 
     test('should ignore voice from unknown user', () => {
@@ -1605,7 +1607,7 @@ describe('mumble-client Client', () => {
       };
       client._userById = { 1: mockUser };
       
-      client._onVoice({
+      const voicePacket = {
         source: 1,
         seqNum: 100,
         codec: 4,
@@ -1613,9 +1615,11 @@ describe('mumble-client Client', () => {
         frames: [Buffer.from([1, 2, 3])],
         position: null,
         end: false
-      });
-      
-      expect(mockUser._onVoice).toHaveBeenCalledWith(100, 4, 0, [Buffer.from([1, 2, 3])], null, false);
+      };
+
+      client._onVoice(voicePacket);
+
+      expect(mockUser._onVoice).toHaveBeenCalledWith(voicePacket);
     });
   });
 

@@ -654,10 +654,24 @@ describe('mumble-client User', () => {
     test('should write frames to voice stream', () => {
       const frames = [Buffer.from([1, 2, 3])];
       
-      user._onVoice(0, 'Opus', 0, frames, null, false);
+      user._onVoice({ seqNum: 0, codec: 'Opus', target: 0, frames, position: null, end: false });
       
       // Voice stream should be created and written to
       expect(user._voice).toBeDefined();
+    });
+
+    test('should forward packet target, codec and position with each frame', () => {
+      const frame = Buffer.from([1, 2, 3]);
+      const position = { x: 1, y: 2, z: 3 };
+
+      user._onVoice({ seqNum: 0, codec: 'Opus', target: 'whisper', frames: [frame], position, end: false });
+
+      expect(user._voice.write).toHaveBeenCalledWith({
+        target: 'whisper',
+        codec: 'Opus',
+        frame,
+        position
+      });
     });
 
     test('should end transmission when end flag is true', () => {
@@ -665,7 +679,7 @@ describe('mumble-client User', () => {
       user._voice = { write: jest.fn(), end: jest.fn() };
       user._voiceTimeout = { set: jest.fn(), clear: jest.fn() };
       
-      user._onVoice(0, 'Opus', 0, frames, null, true);
+      user._onVoice({ seqNum: 0, codec: 'Opus', target: 0, frames, position: null, end: true });
       
       expect(user._voice).toBeNull();
     });
@@ -674,7 +688,7 @@ describe('mumble-client User', () => {
       const frames = [Buffer.from([1])];
       client._codecs.getDuration = jest.fn(() => 20);
       
-      user._onVoice(10, 'Opus', 0, frames, null, false);
+      user._onVoice({ seqNum: 10, codec: 'Opus', target: 0, frames, position: null, end: false });
       
       // seqNum + duration/10 - 1 = 10 + 20/10 - 1 = 11
       expect(user._lastVoiceSeqId).toBe(11);
@@ -684,7 +698,7 @@ describe('mumble-client User', () => {
       user._voice = { end: jest.fn() };
       user._voiceTimeout = { clear: jest.fn() };
       
-      user._onVoice(0, 'Opus', 0, [], null, true);
+      user._onVoice({ seqNum: 0, codec: 'Opus', target: 0, frames: [], position: null, end: true });
       
       expect(user._voice).toBeNull();
     });
@@ -697,7 +711,7 @@ describe('mumble-client User', () => {
       const frames = [Buffer.from([1])];
       
       // Late packet (seqNum 50 < lastSeqId 100)
-      user._onVoice(50, 'Opus', 0, frames, null, false);
+      user._onVoice({ seqNum: 50, codec: 'Opus', target: 0, frames, position: null, end: false });
       
       // Frame should not be written
       expect(user._voice.write).not.toHaveBeenCalled();
