@@ -20,10 +20,12 @@ class AudioContextManager {
   onReadyCallbacks = [];
   onSuspendCallbacks = [];
   onResumeCallbacks = [];
-  suspendRequest = null;
   transitionRequest = Promise.resolve();
 
   constructor() {
+    // ANALYZER-COMPAT: Kept out of the class fields above; Datadog's no-unreachable
+    // rule misreports instance fields as unreachable when the constructor has no super().
+    this.suspendRequest = null;
     this.setupUserInteractionDetection();
   }
 
