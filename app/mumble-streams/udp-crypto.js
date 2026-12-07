@@ -176,7 +176,7 @@ class UdpCrypt {
       result = this._handleLostPackets(ivbyte, withWraparound);
     }
 
-    if (result.success && this._decryptHistory[this._decryptIV[0]] == this._decryptIV[1]) {
+    if (result.success && this._decryptHistory[this._decryptIV[0]] === this._decryptIV[1]) {
       return { success: false, restore: false, lost: 0, late: 0 };
     }
 
