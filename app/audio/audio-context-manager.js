@@ -16,6 +16,8 @@ class AudioContextManager {
   audioContext = null;
   isInitialized = false;
   userInteractionDetected = false;
+  // FALSE-POSITIVE: Without a superclass, instance fields always initialize on construction.
+  // no-dd-sa:javascript-best-practices/no-unreachable
   resumeAttempts = 0;
   onReadyCallbacks = [];
   onSuspendCallbacks = [];
