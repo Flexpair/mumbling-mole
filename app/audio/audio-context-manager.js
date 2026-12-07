@@ -29,13 +29,6 @@ class AudioContextManager {
   suspendRequest = null;
   transitionRequest = Promise.resolve();
 
-  constructor() {
-    // STATIC-ANALYSIS: Assigned here, not as a class field, because the
-    // no-unreachable rule misreports base-class fields as unreachable code
-    this.onSuspendCallbacks = [];
-    this.setupUserInteractionDetection();
-  }
-
   // AUTOPLAY-POLICY: Detect user interactions to enable audio playback
   // Modern browsers require user interaction before allowing AudioContext to run
   setupUserInteractionDetection() {
@@ -354,6 +347,8 @@ class AudioContextManager {
 
 // Create global instance
 const audioContextManager = new AudioContextManager();
+audioContextManager.onSuspendCallbacks = [];
+audioContextManager.setupUserInteractionDetection();
 
 // Export for use in other modules
 export default audioContextManager;
