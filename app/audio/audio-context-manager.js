@@ -18,6 +18,8 @@ class AudioContextManager {
   // Class field initializers run on every construction, so this cannot be unreachable code.
   // no-dd-sa:javascript-best-practices/no-unreachable
   userInteractionDetected = false;
+  // FALSE-POSITIVE: Without a superclass, instance fields always initialize on construction.
+  // no-dd-sa:javascript-best-practices/no-unreachable
   resumeAttempts = 0;
   onReadyCallbacks = [];
   onResumeCallbacks = [];
