@@ -23,10 +23,6 @@ class AudioContextManager {
   suspendRequest = null;
   transitionRequest = Promise.resolve();
 
-  constructor() {
-    this.setupUserInteractionDetection();
-  }
-
   // AUTOPLAY-POLICY: Detect user interactions to enable audio playback
   // Modern browsers require user interaction before allowing AudioContext to run
   setupUserInteractionDetection() {
@@ -345,6 +341,9 @@ class AudioContextManager {
 
 // Create global instance
 const audioContextManager = new AudioContextManager();
+// AUTOPLAY-POLICY: Registered here rather than in a constructor; a constructor without
+// super() makes static analysis (no-unreachable) report the class fields as unreachable
+audioContextManager.setupUserInteractionDetection();
 
 // Export for use in other modules
 export default audioContextManager;
