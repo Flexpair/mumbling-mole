@@ -314,7 +314,7 @@ export function useConnectionLogic({ auth } = {}) {
     clearCredentials();
     _resetConnection();
     const loginAttempt = beginConnectionAttempt();
-    alert('Failed to authenticate. Please log in again.');
+    uiStore.showNotice('Failed to authenticate. Please log in again.');
 
     if (logout) {
       try {

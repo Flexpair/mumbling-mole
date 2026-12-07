@@ -52,6 +52,7 @@
     <ConnectErrorDialog />
     <SampleRateWarningDialog />
     <ConnectionInfoDialog />
+    <NoticeBanner />
   </div>
 </template>
 
@@ -68,6 +69,7 @@ import Toolbar from './Toolbar.vue';
 import MicPermissionRetryOverlay from './MicPermissionRetryOverlay.vue';
 import GuacamoleFrame from './GuacamoleFrame.vue';
 import ConnectionInfoDialog from './ConnectionInfoDialog.vue';
+import NoticeBanner from './NoticeBanner.vue';
 
 // Get injected dependencies from parent (index.js)
 // Note: config and translate are provided by index.js and automatically

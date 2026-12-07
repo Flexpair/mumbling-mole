@@ -561,6 +561,51 @@ select {
   }
 }
 
+/* Non-blocking notice banner (bottom-center) */
+.notice-banner {
+  position: fixed;
+  bottom: 56px; /* Sit just above 36px toolbar height + small gap */
+  left: 50%;
+  transform: translateX(-50%);
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  box-sizing: border-box;
+  width: max-content;
+  max-width: calc(100% - 40px);
+  padding: 12px 16px;
+  background-color: $corporate-teal;
+  color: $white;
+  border: 1px solid $white;
+  border-radius: 8px;
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.2);
+  z-index: 1000; /* Above the Netlify Identity widget iframe (z-index: 99) */
+
+  .notice-banner-message {
+    margin: 0;
+    font-size: 14px;
+    font-weight: 500;
+  }
+
+  .notice-banner-dismiss {
+    flex-shrink: 0;
+    min-width: 28px;
+    min-height: 28px;
+    padding: 0;
+    background: none;
+    border: 1px solid $white;
+    border-radius: 4px;
+    color: inherit;
+    font-size: 16px;
+    line-height: 1;
+    cursor: pointer;
+
+    &:focus-visible {
+      outline-color: $white; /* Default teal outline is invisible on the teal banner */
+    }
+  }
+}
+
 /* Reduced motion support (WCAG 2.3.3) */
 @media (prefers-reduced-motion: reduce) {
   *,

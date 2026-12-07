@@ -106,6 +106,7 @@ const mockVoiceStore = {
 const mockUIStore = {
   guacamoleFrame: null,
   messageConfirmed: false,
+  showNotice: jest.fn(),
 };
 
 const mockUserStore = {
@@ -298,13 +299,24 @@ describe('useConnectionLogic', () => {
       );
     });
 
-    it('should alert when user is not authenticated', async () => {
+    it('should show a non-blocking notice when user is not authenticated', async () => {
       mockAuth.currentUser.mockReturnValue(null);
       
       await logic.connect('host', 64738, 'user', 'pass');
       
-      expect(globalThis.alert).toHaveBeenCalledWith('Failed to authenticate. Please log in again.');
+      expect(mockUIStore.showNotice).toHaveBeenCalledWith('Failed to authenticate. Please log in again.');
+      expect(globalThis.alert).not.toHaveBeenCalled();
       expect(mockAuth.openAuth).toHaveBeenCalledWith('login');
+    });
+
+    it('should show the reauthentication notice before opening login', async () => {
+      mockAuth.currentUser.mockReturnValue(null);
+
+      await logic.connect('host', 64738, 'user', 'pass');
+
+      expect(mockUIStore.showNotice).toHaveBeenCalledTimes(1);
+      expect(mockUIStore.showNotice.mock.invocationCallOrder[0])
+        .toBeLessThan(mockAuth.openAuth.mock.invocationCallOrder[0]);
     });
 
     it('should request login when credentials reject the authenticated token', async () => {
@@ -314,9 +326,10 @@ describe('useConnectionLogic', () => {
       
       await logic.connect('host', 64738, 'user', 'pass');
       
-      expect(globalThis.alert).toHaveBeenCalledWith(
+      expect(mockUIStore.showNotice).toHaveBeenCalledWith(
         'Failed to authenticate. Please log in again.'
       );
+      expect(globalThis.alert).not.toHaveBeenCalled();
       expect(mockLogoutForReauthentication).toHaveBeenCalledWith(mockAuth);
       expect(mockAuth.openAuth).toHaveBeenCalledWith('login');
     });
@@ -689,6 +702,7 @@ describe('useConnectionLogic', () => {
       await staleConnection;
 
       expect(staleAuth.openAuth).not.toHaveBeenCalled();
+      expect(mockUIStore.showNotice).not.toHaveBeenCalled();
       expect(mockConnectionStore.disconnect).toHaveBeenCalled();
       expect(mockConnectionStore.connect).toHaveBeenCalledTimes(1);
       expect(mockConnectionStore.connect).toHaveBeenCalledWith(
@@ -1089,13 +1103,15 @@ describe('useConnectionLogic', () => {
   });
 
   describe('connect() edge cases', () => {
-    it('should alert when user has no app_metadata', async () => {
+    it('should show a login notice when user has no app_metadata', async () => {
       mockAuth.getCurrentUser.mockResolvedValueOnce({ id: 'test-user' });
       mockAuth.getAccessToken.mockResolvedValueOnce(null);
       
       await logic.connect('host', 1234, 'user', 'pass');
       
-      expect(globalThis.alert).toHaveBeenCalled();
+      expect(mockUIStore.showNotice).toHaveBeenCalledWith(
+        'Failed to authenticate. Please log in again.'
+      );
     });
 
     it('should handle user without access_token gracefully', async () => {
@@ -1104,7 +1120,7 @@ describe('useConnectionLogic', () => {
       await logic.connect('host', 1234, 'user', 'pass');
       
       // Should show auth error since no token available
-      expect(globalThis.alert).toHaveBeenCalledWith(
+      expect(mockUIStore.showNotice).toHaveBeenCalledWith(
         'Failed to authenticate. Please log in again.'
       );
     });
