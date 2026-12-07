@@ -76,7 +76,7 @@ export function useConnectionLogic({ auth } = {}) {
   /**
    * Connect in loopback test mode
    */
-  async function connectLoopback(host, port, username, password, tokens = []) {
+  async function connectLoopback({ host, port, username, password, tokens = [] } = {}) {
     await _setupConnection({
       host, 
       port, 
@@ -452,7 +452,7 @@ export function useConnectionLogic({ auth } = {}) {
       const port = config.defaults?.port || 64738;
       const username = config.defaults?.username || 'WebClient';
       const password = config.defaults?.password || '';
-      await connectLoopback(host, port, username, password);
+      await connectLoopback({ host, port, username, password });
     }
   };
 

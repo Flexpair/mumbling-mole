@@ -780,7 +780,7 @@ describe('useConnectionLogic', () => {
 
   describe('connectLoopback()', () => {
     it('should set loopback mode before connecting', async () => {
-      await logic.connectLoopback('host', 64738, 'user', 'pass');
+      await logic.connectLoopback({ host: 'host', port: 64738, username: 'user', password: 'pass' });
       
       expect(mockVoiceStore.isLoopbackMode).toBe(true);
     });
@@ -794,7 +794,7 @@ describe('useConnectionLogic', () => {
       mockDialogStore.connectDialog.isTestActive = true;
 
       const connection = useConnectionLogic({ auth: pendingAuth })
-        .connectLoopback('host', 64738, 'user', 'pass');
+        .connectLoopback({ host: 'host', port: 64738, username: 'user', password: 'pass' });
 
       expect(mockDialogStore.connectDialog.isTestActive).toBe(true);
 
@@ -805,7 +805,7 @@ describe('useConnectionLogic', () => {
     it('should skip sample rate check in loopback mode', async () => {
       mockAudioStore.audioContext = { sampleRate: 44100 };
       
-      await logic.connectLoopback('host', 64738, 'user', 'pass');
+      await logic.connectLoopback({ host: 'host', port: 64738, username: 'user', password: 'pass' });
       
       // Should NOT show sample rate dialog in loopback mode
       expect(mockDialogStore.showSampleRateDialog).not.toHaveBeenCalled();
@@ -814,15 +814,34 @@ describe('useConnectionLogic', () => {
     it('should ensure mic is not muted for loopback', async () => {
       mockUserStore.selfMute = true;
       
-      await logic.connectLoopback('host', 64738, 'user', 'pass');
+      await logic.connectLoopback({ host: 'host', port: 64738, username: 'user', password: 'pass' });
       
       expect(mockUserStore.selfMute).toBe(false);
     });
 
     it('should log the loopback connection through the debug logger', async () => {
-      await logic.connectLoopback('host', 64738, 'user', 'pass');
+      await logic.connectLoopback({ host: 'host', port: 64738, username: 'user', password: 'pass' });
 
       expect(mockDebugLog).toHaveBeenCalledWith('[useConnectionLogic]', 'logentry.connected_loopback');
+    });
+
+    it('should connect to the named host and port with server-issued credentials', async () => {
+      await logic.connectLoopback({
+        host: 'loopback-host',
+        port: 4242,
+        username: 'dialog-user',
+        password: 'dialog-password',
+        tokens: ['loopback-token'],
+      });
+
+      expect(mockConnectionStore.connect).toHaveBeenCalledWith(
+        'loopback-host',
+        4242,
+        MUMBLE_USERNAME,
+        'test-password',
+        ['loopback-token'],
+        'test-jwt-token'
+      );
     });
   });
 
@@ -938,6 +957,20 @@ describe('useConnectionLogic', () => {
       );
     });
 
+    it('should connect to the default loopback target when disconnected', async () => {
+      await logic.startLoopbackTest();
+
+      expect(mockVoiceStore.isLoopbackMode).toBe(true);
+      expect(mockConnectionStore.connect).toHaveBeenCalledWith(
+        'localhost',
+        64738,
+        MUMBLE_USERNAME,
+        'test-password',
+        [],
+        'test-jwt-token'
+      );
+    });
+
     it('should set loopback mode when already connected', async () => {
       mockUserStore.thisUser = { session: 1 };
       
@@ -1032,7 +1065,7 @@ describe('useConnectionLogic', () => {
     });
 
     it('should set loopback mode if specified', async () => {
-      await logic.connectLoopback('h', 1, 'u', 'p');
+      await logic.connectLoopback({ host: 'h', port: 1, username: 'u', password: 'p' });
       
       expect(mockVoiceStore.isLoopbackMode).toBe(true);
     });
@@ -1121,7 +1154,7 @@ describe('useConnectionLogic', () => {
       mockAudioStore.audioContext = { sampleRate: 44100 };
       
       // Use connectLoopback instead of connect
-      await logic.connectLoopback('host', 1234, 'user', 'pass');
+      await logic.connectLoopback({ host: 'host', port: 1234, username: 'user', password: 'pass' });
       
       // Should not show sample rate dialog in loopback mode
       expect(mockDialogStore.showSampleRateDialog).not.toHaveBeenCalled();
@@ -1182,7 +1215,7 @@ describe('useConnectionLogic', () => {
       mockVoiceStore.isLoopbackMode = true;
       mockUIStore.guacamoleFrame = { start: jest.fn(), show: jest.fn() };
       
-      await logic.connectLoopback('host', 1234, 'user', 'pass');
+      await logic.connectLoopback({ host: 'host', port: 1234, username: 'user', password: 'pass' });
       
       // Should not call guacamole frame in loopback mode
       expect(mockUIStore.guacamoleFrame.start).not.toHaveBeenCalled();
