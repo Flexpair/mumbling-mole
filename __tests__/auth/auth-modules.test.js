@@ -53,9 +53,7 @@ class UndefinedUserProvider extends AuthenticatedTestProvider {
 describe('AuthProvider', () => {
   describe('Abstract Class Behavior', () => {
     test('cannot be instantiated directly', () => {
-      expect(() => {
-        new AuthProvider();
-      }).toThrow('AuthProvider is an abstract class');
+      expect(() => new AuthProvider()).toThrow('AuthProvider is an abstract class');
     });
 
     test('can be extended by subclasses', () => {
