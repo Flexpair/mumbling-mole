@@ -84,6 +84,69 @@ describe('validateIdentitySession', () => {
     expect(identity.store.user).toBeNull();
   });
 
+  test('clears a rejected session the widget still owns after GoTrue drops the current user', async () => {
+    const user = {
+      getUserData: jest.fn().mockRejectedValue({ message: 'Request failed', json: { error: 'invalid_grant' } }),
+      clearSession: jest.fn(),
+    };
+    const identity = {
+      currentUser: jest.fn().mockReturnValueOnce(user).mockReturnValue(null),
+      store: { user },
+    };
+
+    await expect(validateIdentitySession(identity)).resolves.toBeNull();
+    expect(user.clearSession).toHaveBeenCalledTimes(1);
+    expect(identity.store.user).toBeNull();
+  });
+
+  test('clears a rejected session when no widget store tracks the user', async () => {
+    const user = {
+      getUserData: jest.fn().mockRejectedValue(Object.assign(new Error('Unauthorized'), { status: 401 })),
+      clearSession: jest.fn(),
+    };
+    const identity = { currentUser: jest.fn().mockReturnValue(user) };
+    const clearStoredSession = jest.fn();
+    const clearWidgetUser = jest.fn();
+
+    await expect(validateIdentitySession(identity, clearStoredSession, clearWidgetUser)).resolves.toBeNull();
+    expect(user.clearSession).toHaveBeenCalledTimes(1);
+    expect(clearStoredSession).not.toHaveBeenCalled();
+    expect(clearWidgetUser).not.toHaveBeenCalled();
+  });
+
+  test('falls back to clearing stored session state when the rejected user cannot clear itself', async () => {
+    const user = {
+      getUserData: jest.fn().mockRejectedValue(Object.assign(new Error('Unauthorized'), { status: 401 })),
+    };
+    const identity = { currentUser: jest.fn().mockReturnValue(user), store: { user } };
+    const clearStoredSession = jest.fn();
+    const clearWidgetUser = jest.fn(() => { identity.store.user = null; });
+
+    await expect(validateIdentitySession(identity, clearStoredSession, clearWidgetUser)).resolves.toBeNull();
+    expect(clearStoredSession).toHaveBeenCalledTimes(1);
+    expect(clearWidgetUser).toHaveBeenCalledTimes(1);
+    expect(identity.store.user).toBeNull();
+  });
+
+  test('does not clear a rejected session that the widget released during validation', async () => {
+    const user = {
+      getUserData: jest.fn().mockRejectedValue(Object.assign(new Error('Unauthorized'), { status: 401 })),
+      clearSession: jest.fn(),
+    };
+    const identity = {
+      currentUser: jest.fn().mockReturnValueOnce(user).mockReturnValue(null),
+      store: { user: null },
+    };
+    const clearStoredSession = jest.fn();
+    const clearWidgetUser = jest.fn();
+
+    await expect(validateIdentitySession(identity, clearStoredSession, clearWidgetUser))
+      .rejects.toThrow('Identity session changed during validation');
+    expect(user.clearSession).not.toHaveBeenCalled();
+    expect(clearStoredSession).not.toHaveBeenCalled();
+    expect(clearWidgetUser).not.toHaveBeenCalled();
+  });
+
   test('preserves the session and propagates a transient validation failure', async () => {
     const networkError = new TypeError('Failed to fetch');
     const user = { getUserData: jest.fn().mockRejectedValue(networkError) };
