@@ -125,7 +125,7 @@ class UdpCrypt {
 
   _incrementIV() {
     for (let i = 0; i < BLOCK_SIZE; i++) {
-      if (++this._decryptIV[i] == 256) {
+      if (++this._decryptIV[i] === 256) {
         this._decryptIV[i] = 0;
       } else {
         break;
