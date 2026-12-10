@@ -235,9 +235,7 @@ describe('mumble-streams Integration Tests', () => {
     });
 
     test('should throw error for invalid destination', () => {
-      expect(() => {
-        new voice.Encoder('invalid');
-      }).toThrow(TypeError);
+      expect(() => new voice.Encoder('invalid')).toThrow(TypeError);
     });
 
     test('should create voice Decoder for server source', () => {
