@@ -156,9 +156,7 @@ describe('mumble-client Client', () => {
 
   describe('Constructor', () => {
     test('should throw error when username is missing', () => {
-      expect(() => {
-        new MumbleClient({});
-      }).toThrow('No username given');
+      expect(() => new MumbleClient({})).toThrow('No username given');
     });
 
     test('should initialize with required options', () => {
