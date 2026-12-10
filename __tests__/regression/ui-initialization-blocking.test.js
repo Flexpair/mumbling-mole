@@ -191,7 +191,7 @@ describe('UI Freeze Regression (3.16.1)', () => {
     }
     
     // Run the fixed initialization
-    fixedInitializeUI_3_16_5();
+    fixedInitializeUI3165();
     
     // PROOF: ko.applyBindings() was called immediately (<10ms)
     expect(resumeAttempts).toBe(0); // No audio initialization during UI init
