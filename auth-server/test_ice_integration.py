@@ -49,13 +49,18 @@ def _endpoint(protocol, host, port, timeout=60000):
 
 
 def _proxy(identity, endpoints, adapter_id=None):
-    body = _string(identity) + _string('') + b'\x00' + b'\x00' + b'\x00'
-    body += bytes([len(endpoints)])
-    for endpoint in endpoints:
-        body += endpoint
+    fields = [
+        _string(identity),
+        _string(''),
+        b'\x00',
+        b'\x00',
+        b'\x00',
+        bytes([len(endpoints)]),
+        *endpoints,
+    ]
     if adapter_id is not None:
-        body += _string(adapter_id)
-    return body
+        fields.append(_string(adapter_id))
+    return b''.join(fields)
 
 
 class FakeMurmurMeta:
