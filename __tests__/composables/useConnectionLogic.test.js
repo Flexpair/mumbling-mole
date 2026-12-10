@@ -862,14 +862,14 @@ describe('useConnectionLogic', () => {
         tokens: ['loopback-token'],
       });
 
-      expect(mockConnectionStore.connect).toHaveBeenCalledWith(
-        'loopback-host',
-        4242,
-        MUMBLE_USERNAME,
-        'test-password',
-        ['loopback-token'],
-        'test-jwt-token'
-      );
+      expect(mockConnectionStore.connect).toHaveBeenCalledWith({
+        host: 'loopback-host',
+        port: 4242,
+        username: MUMBLE_USERNAME,
+        password: 'test-password',
+        tokens: ['loopback-token'],
+        accessToken: 'test-jwt-token',
+      });
     });
   });
 
@@ -989,14 +989,14 @@ describe('useConnectionLogic', () => {
       await logic.startLoopbackTest();
 
       expect(mockVoiceStore.isLoopbackMode).toBe(true);
-      expect(mockConnectionStore.connect).toHaveBeenCalledWith(
-        'localhost',
-        64738,
-        MUMBLE_USERNAME,
-        'test-password',
-        [],
-        'test-jwt-token'
-      );
+      expect(mockConnectionStore.connect).toHaveBeenCalledWith({
+        host: 'localhost',
+        port: 64738,
+        username: MUMBLE_USERNAME,
+        password: 'test-password',
+        tokens: [],
+        accessToken: 'test-jwt-token',
+      });
     });
 
     it('should set loopback mode when already connected', async () => {
