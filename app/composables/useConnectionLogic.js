@@ -251,9 +251,9 @@ export function useConnectionLogic({ auth } = {}) {
   async function _establishClientConnection({
     host, port, username, password, tokens = [], serverCredentials, accessToken, attempt
   }) {
-    const client = await connectionStore.connect(
-      host, port, username, password, tokens, accessToken
-    );
+    const client = await connectionStore.connect({
+      host, port, username, password, tokens, accessToken,
+    });
     if (!isConnectionAttemptCurrent(attempt)) {
       if (connectionStore.getClient() === client) {
         connectionStore.disconnect();
