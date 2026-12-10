@@ -72,7 +72,7 @@ describe('UI Freeze Regression (3.16.1)', () => {
     let authInitCompleted = false;
     
     // Simulate the broken 3.16.1-3.16.4 initialization sequence
-    async function brokenInitializeUI_3_16_1() {
+    async function brokenInitializeUI3161() {
       // Step 1: await ui.initialize() is called
       await simulateUIInitialize();
       
