@@ -134,10 +134,16 @@ class TestMurmurIceProtocol(unittest.TestCase):
         )
 
         _, body = self.murmur.requests[1]
-        self.assertTrue(body.startswith(
-            struct.pack('<i', 2) + _string('1') + _string('s') + b'\x00'
-            + _string('setAuthenticator') + b'\x00' + context
-        ))
+        expected_prefix = b''.join([
+            struct.pack('<i', 2),
+            _string('1'),
+            _string('s'),
+            b'\x00',
+            _string('setAuthenticator'),
+            b'\x00',
+            context,
+        ])
+        self.assertTrue(body.startswith(expected_prefix))
         self.assertEqual(self.murmur.callback_proxy.identity, murmur_ice.Identity('MumbleAuthenticator'))
         self.assertEqual(self.murmur.callback_proxy.endpoints[0].host, '127.0.0.1')
         self.assertNotEqual(self.murmur.callback_proxy.endpoints[0].port, 0)
