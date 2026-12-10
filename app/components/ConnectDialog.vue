@@ -266,7 +266,12 @@ async function handleToggleLoopback() {
   }
 
   isTestActive.value = true;
-  await connectionLogic.connectLoopback(address.value, port.value, username.value, password.value);
+  await connectionLogic.connectLoopback({
+    host: address.value,
+    port: port.value,
+    username: username.value,
+    password: password.value,
+  });
 }
 
 /**
