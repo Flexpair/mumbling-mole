@@ -217,9 +217,7 @@ describe('mumble-client Integration Tests', () => { // NOSONAR - nested describe
 
     test('should require username option', () => {
       // MumbleClient requires username - should throw if missing
-      expect(() => {
-        new MumbleClient({});
-      }).toThrow('No username given');
+      expect(() => new MumbleClient({})).toThrow('No username given');
     });
 
     test('should require username in options', () => {
