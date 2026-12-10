@@ -5,6 +5,7 @@
  * - Modal state
  * - Message box content
  * - Message confirmation
+ * - Non-blocking notice
  * - Guacamole frame reference
  */
 
@@ -64,6 +65,10 @@ describe('uiStore', () => {
 
     test('should initialize with message not confirmed', () => {
       expect(store.messageConfirmed.value).toBe(false);
+    });
+
+    test('should initialize with no notice', () => {
+      expect(store.notice.value).toBe('');
     });
 
     test('should initialize with null guacamole frame', () => {
@@ -157,6 +162,25 @@ describe('uiStore', () => {
     });
   });
 
+  describe('Notice', () => {
+    test('showNotice() should set the notice message', () => {
+      store.showNotice('Failed to authenticate. Please log in again.');
+      expect(store.notice.value).toBe('Failed to authenticate. Please log in again.');
+    });
+
+    test('showNotice() should replace an existing notice', () => {
+      store.showNotice('First notice');
+      store.showNotice('Second notice');
+      expect(store.notice.value).toBe('Second notice');
+    });
+
+    test('dismissNotice() should clear the notice', () => {
+      store.showNotice('Some notice');
+      store.dismissNotice();
+      expect(store.notice.value).toBe('');
+    });
+  });
+
   describe('Guacamole Frame', () => {
     test('should store guacamole frame reference', () => {
       const mockFrame = { contentWindow: {} };
@@ -171,12 +195,14 @@ describe('uiStore', () => {
       store.currentOpenModal.value = 'settings';
       store.messageBox.value = 'Some message';
       store.messageConfirmed.value = true;
+      store.showNotice('Some notice');
 
       store.reset();
 
       expect(store.currentOpenModal.value).toBeNull();
       expect(store.messageBox.value).toBe('');
       expect(store.messageConfirmed.value).toBe(false);
+      expect(store.notice.value).toBe('');
     });
   });
 });
