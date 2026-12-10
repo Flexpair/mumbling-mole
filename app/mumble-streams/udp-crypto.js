@@ -33,7 +33,7 @@ class UdpCrypt {
   }
 
   setDecryptIV(decryptIV) {
-    if (decryptIV.length != BLOCK_SIZE) {
+    if (decryptIV.length !== BLOCK_SIZE) {
       throw new Error('decryptIV must be exactly ' + BLOCK_SIZE + ' bytes');
     }
     this._decryptIV = decryptIV;
