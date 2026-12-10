@@ -492,9 +492,7 @@ describe('mumble-streams Integration Tests', () => {
     });
 
     test('voice Decoder should require valid source', () => {
-      expect(() => {
-        new mumbleStreams.voice.Decoder();
-      }).toThrow();
+      expect(() => new mumbleStreams.voice.Decoder()).toThrow();
     });
 
     test('udpCrypto should validate key size', () => {
