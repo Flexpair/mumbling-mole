@@ -72,7 +72,7 @@ describe('UI Freeze Regression (3.16.1)', () => {
     let authInitCompleted = false;
     
     // Simulate the broken 3.16.1-3.16.4 initialization sequence
-    async function brokenInitializeUI_3_16_1() {
+    async function brokenInitializeUI3161() {
       // Step 1: await ui.initialize() is called
       await simulateUIInitialize();
       
@@ -136,7 +136,7 @@ describe('UI Freeze Regression (3.16.1)', () => {
     }
     
     // Start the broken initialization (doesn't await - we'll simulate user click)
-    const initPromise = brokenInitializeUI_3_16_1();
+    const initPromise = brokenInitializeUI3161();
     
     // Wait for AudioContext delays to complete
     await new Promise(resolve => setTimeout(resolve, 1600)); // After all audio retries
