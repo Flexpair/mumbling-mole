@@ -102,7 +102,7 @@ class Encoder extends Transform {
     
     offset += buffer.writeUInt8(codecId << 5 | chunk.mode, offset);
     
-    if (this._dest == 'client') {
+    if (this._dest === 'client') {
       offset += toVarint(chunk.source).value.copy(buffer, offset);
     }
     
