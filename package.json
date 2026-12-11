@@ -41,7 +41,7 @@
     "@jest/environment-jsdom-abstract": "30.5.2",
     "@jest/globals": "30.5.2",
     "@playwright/test": "1.65.2",
-    "@vue/compiler-sfc": "3.5.46",
+    "@vue/compiler-sfc": "3.5.47",
     "dotenv": "18.0.10",
     "esbuild": "0.28.2",
     "esbuild-plugin-vue3": "0.5.1",
@@ -56,7 +56,7 @@
     "reuse-pool": "1.0.2",
     "rtimer": "0.1.0",
     "sass": "1.108.2",
-    "vue": "3.5.46",
+    "vue": "3.5.47",
     "ws": "8.23.1"
   },
   "overrides": {
