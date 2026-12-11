@@ -45,7 +45,7 @@ describe('AudioContextManager', () => {
         }
       }),
       
-      close: jest.fn(async function() {
+      close: jest.fn(async function close() {
         this.state = 'closed';
         for (const listener of this._stateChangeListeners) {
           listener();
