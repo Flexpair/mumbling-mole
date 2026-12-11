@@ -9,7 +9,7 @@ export function createSessionResumeHandler({
   onValidationStart = async () => {},
   onAuthenticated = async () => {},
   onUnauthenticated = async () => {},
-  onValidationError = async () => {},
+  onValidationError = async () => {/* empty */},
 }) {
   let inFlightCheck = null;
   let inFlightGeneration = null;

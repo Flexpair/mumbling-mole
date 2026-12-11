@@ -35,7 +35,7 @@ function isExpectedCurrentUser(currentUser, user, allowMissing) {
   return currentUser === user || (allowMissing && !currentUser);
 }
 
-function restoreSessionAfterTransientFailure(user, currentUser, widgetStillOwnsUser, savedSession, savedToken) {
+function restoreSessionAfterTransientFailure({ user, currentUser, widgetStillOwnsUser, savedSession, savedToken }) {
   if (!currentUser && widgetStillOwnsUser && savedSession && savedToken && !user.token) {
     try {
       if (!globalThis.localStorage?.getItem('gotrue.user')) {
@@ -48,7 +48,7 @@ function restoreSessionAfterTransientFailure(user, currentUser, widgetStillOwnsU
   }
 }
 
-async function clearRejectedIdentitySession(identity, user, clearStoredSession, clearWidgetUser, currentUser, widgetStillOwnsUser) {
+async function clearRejectedIdentitySession({ identity, user, clearStoredSession, clearWidgetUser, currentUser, widgetStillOwnsUser }) {
   if (!currentUser && !widgetStillOwnsUser) {
     throw new Error('Identity session changed during validation');
   }
@@ -69,18 +69,20 @@ async function clearRejectedIdentitySession(identity, user, clearStoredSession, 
   return null;
 }
 
-async function handleIdentitySessionValidationFailure(identity, user, error, clearStoredSession, clearWidgetUser, savedSession, savedToken) {
+async function handleIdentitySessionValidationFailure({
+  identity, user, error, clearStoredSession, clearWidgetUser, savedSession, savedToken
+}) {
   const sessionRejected = getIdentitySessionRejection(error) !== null ||
     [401, 403, 404].includes(error?.status);
   const currentUser = getCurrentUserOrThrowIfReplaced(identity, user, true);
   const widgetStillOwnsUser = identity.store?.user === user;
 
   if (!sessionRejected) {
-    restoreSessionAfterTransientFailure(user, currentUser, widgetStillOwnsUser, savedSession, savedToken);
+    restoreSessionAfterTransientFailure({ user, currentUser, widgetStillOwnsUser, savedSession, savedToken });
     throw error;
   }
 
-  return await clearRejectedIdentitySession(identity, user, clearStoredSession, clearWidgetUser, currentUser, widgetStillOwnsUser);
+  return await clearRejectedIdentitySession({ identity, user, clearStoredSession, clearWidgetUser, currentUser, widgetStillOwnsUser });
 }
 
 export async function validateIdentitySession(identity, clearStoredSession = () => {}, clearWidgetUser = () => {
@@ -97,7 +99,9 @@ export async function validateIdentitySession(identity, clearStoredSession = () 
   try {
     await user.getUserData();
   } catch (error) {
-    return await handleIdentitySessionValidationFailure(identity, user, error, clearStoredSession, clearWidgetUser, savedSession, savedToken);
+    return await handleIdentitySessionValidationFailure({
+      identity, user, error, clearStoredSession, clearWidgetUser, savedSession, savedToken
+    });
   }
 
   getCurrentUserOrThrowIfReplaced(identity, user);

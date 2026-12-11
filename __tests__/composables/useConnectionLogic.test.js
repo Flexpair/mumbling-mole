@@ -106,6 +106,7 @@ const mockVoiceStore = {
 const mockUIStore = {
   guacamoleFrame: null,
   messageConfirmed: false,
+  showNotice: jest.fn(),
 };
 
 const mockUserStore = {
@@ -284,27 +285,56 @@ describe('useConnectionLogic', () => {
       expect(mockFetchCredentials).toHaveBeenCalledTimes(2);
       expect(mockFetchCredentials).toHaveBeenNthCalledWith(1, 'test-jwt-token', { forceRefresh: true });
       expect(mockFetchCredentials).toHaveBeenNthCalledWith(2, 'test-jwt-token', { forceRefresh: true });
-      expect(mockConnectionStore.connect).toHaveBeenNthCalledWith(1, 'host', 64738, MUMBLE_USERNAME, 'first-session', [], 'test-jwt-token');
-      expect(mockConnectionStore.connect).toHaveBeenNthCalledWith(2, 'host', 64738, MUMBLE_USERNAME, 'second-session', [], 'test-jwt-token');
+      expect(mockConnectionStore.connect).toHaveBeenNthCalledWith(1, {
+        host: 'host',
+        port: 64738,
+        username: MUMBLE_USERNAME,
+        password: 'first-session',
+        tokens: [],
+        accessToken: 'test-jwt-token',
+      });
+      expect(mockConnectionStore.connect).toHaveBeenNthCalledWith(2, {
+        host: 'host',
+        port: 64738,
+        username: MUMBLE_USERNAME,
+        password: 'second-session',
+        tokens: [],
+        accessToken: 'test-jwt-token',
+      });
     });
 
-    it('should alert when auth is not provided', async () => {
+    it('should show the error dialog when auth is not provided', async () => {
       const logicNoAuth = useConnectionLogic({});
       
       await logicNoAuth.connect('host', 64738, 'user', 'pass');
       
-      expect(globalThis.alert).toHaveBeenCalledWith(
-        'Authentication system not initialized. Please refresh the page.'
-      );
+      expect(mockDialogStore.showErrorDialog).toHaveBeenCalledWith({
+        type: 'generic',
+        reason: 'Authentication system not initialized. Please refresh the page.',
+      });
+      expect(globalThis.alert).not.toHaveBeenCalled();
+      expect(mockFetchCredentials).not.toHaveBeenCalled();
+      expect(mockConnectionStore.connect).not.toHaveBeenCalled();
     });
 
-    it('should alert when user is not authenticated', async () => {
+    it('should show a non-blocking notice when user is not authenticated', async () => {
       mockAuth.currentUser.mockReturnValue(null);
       
       await logic.connect('host', 64738, 'user', 'pass');
       
-      expect(globalThis.alert).toHaveBeenCalledWith('Failed to authenticate. Please log in again.');
+      expect(mockUIStore.showNotice).toHaveBeenCalledWith('Failed to authenticate. Please log in again.');
+      expect(globalThis.alert).not.toHaveBeenCalled();
       expect(mockAuth.openAuth).toHaveBeenCalledWith('login');
+    });
+
+    it('should show the reauthentication notice before opening login', async () => {
+      mockAuth.currentUser.mockReturnValue(null);
+
+      await logic.connect('host', 64738, 'user', 'pass');
+
+      expect(mockUIStore.showNotice).toHaveBeenCalledTimes(1);
+      expect(mockUIStore.showNotice.mock.invocationCallOrder[0])
+        .toBeLessThan(mockAuth.openAuth.mock.invocationCallOrder[0]);
     });
 
     it('should request login when credentials reject the authenticated token', async () => {
@@ -314,9 +344,10 @@ describe('useConnectionLogic', () => {
       
       await logic.connect('host', 64738, 'user', 'pass');
       
-      expect(globalThis.alert).toHaveBeenCalledWith(
+      expect(mockUIStore.showNotice).toHaveBeenCalledWith(
         'Failed to authenticate. Please log in again.'
       );
+      expect(globalThis.alert).not.toHaveBeenCalled();
       expect(mockLogoutForReauthentication).toHaveBeenCalledWith(mockAuth);
       expect(mockAuth.openAuth).toHaveBeenCalledWith('login');
     });
@@ -373,14 +404,14 @@ describe('useConnectionLogic', () => {
 
       expect(mockAuth.openAuth).not.toHaveBeenCalled();
       expect(mockConnectionStore.connect).toHaveBeenCalledTimes(1);
-      expect(mockConnectionStore.connect).toHaveBeenCalledWith(
-        'current-host',
-        64738,
-        'Current User (3ff34ed40e9ac98f)',
-        'current-password',
-        [],
-        'test-jwt-token'
-      );
+      expect(mockConnectionStore.connect).toHaveBeenCalledWith({
+        host: 'current-host',
+        port: 64738,
+        username: 'Current User (3ff34ed40e9ac98f)',
+        password: 'current-password',
+        tokens: [],
+        accessToken: 'test-jwt-token',
+      });
     });
 
     it('should initialize audio context if not present', async () => {
@@ -462,14 +493,14 @@ describe('useConnectionLogic', () => {
 
       expect(mockConnectionStore.disconnect).toHaveBeenCalled();
       expect(mockVoiceStore.isLoopbackMode).toBe(false);
-      expect(mockConnectionStore.connect).toHaveBeenCalledWith(
-        'host',
-        64738,
-        MUMBLE_USERNAME,
-        'test-password',
-        [],
-        'test-jwt-token'
-      );
+      expect(mockConnectionStore.connect).toHaveBeenCalledWith({
+        host: 'host',
+        port: 64738,
+        username: MUMBLE_USERNAME,
+        password: 'test-password',
+        tokens: [],
+        accessToken: 'test-jwt-token',
+      });
       expect(mockStartGuacamoleFrame).toHaveBeenCalledWith(
         'watcher',
         'guac-password',
@@ -592,14 +623,14 @@ describe('useConnectionLogic', () => {
       await firstConnection;
 
       expect(mockConnectionStore.connect).toHaveBeenCalledTimes(1);
-      expect(mockConnectionStore.connect).toHaveBeenCalledWith(
-        'new-host',
-        64738,
-        'New User (b059c9e4af70c9f6)',
-        'new-password',
-        [],
-        'new-session-token'
-      );
+      expect(mockConnectionStore.connect).toHaveBeenCalledWith({
+        host: 'new-host',
+        port: 64738,
+        username: 'New User (b059c9e4af70c9f6)',
+        password: 'new-password',
+        tokens: [],
+        accessToken: 'new-session-token',
+      });
       expect(mockStartGuacamoleFrame).toHaveBeenCalledTimes(1);
       expect(mockStartGuacamoleFrame).toHaveBeenCalledWith(
         'watcher',
@@ -689,16 +720,17 @@ describe('useConnectionLogic', () => {
       await staleConnection;
 
       expect(staleAuth.openAuth).not.toHaveBeenCalled();
+      expect(mockUIStore.showNotice).not.toHaveBeenCalled();
       expect(mockConnectionStore.disconnect).toHaveBeenCalled();
       expect(mockConnectionStore.connect).toHaveBeenCalledTimes(1);
-      expect(mockConnectionStore.connect).toHaveBeenCalledWith(
-        'current-host',
-        64738,
-        MUMBLE_USERNAME,
-        'test-password',
-        [],
-        'current-token'
-      );
+      expect(mockConnectionStore.connect).toHaveBeenCalledWith({
+        host: 'current-host',
+        port: 64738,
+        username: MUMBLE_USERNAME,
+        password: 'test-password',
+        tokens: [],
+        accessToken: 'current-token',
+      });
     });
 
     it('should ignore a stale token lookup without superseding the newer credentials request', async () => {
@@ -744,14 +776,14 @@ describe('useConnectionLogic', () => {
         { forceRefresh: true }
       );
       expect(mockConnectionStore.connect).toHaveBeenCalledTimes(1);
-      expect(mockConnectionStore.connect).toHaveBeenCalledWith(
-        'current-host',
-        64738,
-        'Current User (3ff34ed40e9ac98f)',
-        'current-password',
-        [],
-        'current-token'
-      );
+      expect(mockConnectionStore.connect).toHaveBeenCalledWith({
+        host: 'current-host',
+        port: 64738,
+        username: 'Current User (3ff34ed40e9ac98f)',
+        password: 'current-password',
+        tokens: [],
+        accessToken: 'current-token',
+      });
     });
 
     it('should clear a stored client superseded before post-connect setup', async () => {
@@ -780,7 +812,7 @@ describe('useConnectionLogic', () => {
 
   describe('connectLoopback()', () => {
     it('should set loopback mode before connecting', async () => {
-      await logic.connectLoopback('host', 64738, 'user', 'pass');
+      await logic.connectLoopback({ host: 'host', port: 64738, username: 'user', password: 'pass' });
       
       expect(mockVoiceStore.isLoopbackMode).toBe(true);
     });
@@ -794,7 +826,7 @@ describe('useConnectionLogic', () => {
       mockDialogStore.connectDialog.isTestActive = true;
 
       const connection = useConnectionLogic({ auth: pendingAuth })
-        .connectLoopback('host', 64738, 'user', 'pass');
+        .connectLoopback({ host: 'host', port: 64738, username: 'user', password: 'pass' });
 
       expect(mockDialogStore.connectDialog.isTestActive).toBe(true);
 
@@ -805,7 +837,7 @@ describe('useConnectionLogic', () => {
     it('should skip sample rate check in loopback mode', async () => {
       mockAudioStore.audioContext = { sampleRate: 44100 };
       
-      await logic.connectLoopback('host', 64738, 'user', 'pass');
+      await logic.connectLoopback({ host: 'host', port: 64738, username: 'user', password: 'pass' });
       
       // Should NOT show sample rate dialog in loopback mode
       expect(mockDialogStore.showSampleRateDialog).not.toHaveBeenCalled();
@@ -814,15 +846,34 @@ describe('useConnectionLogic', () => {
     it('should ensure mic is not muted for loopback', async () => {
       mockUserStore.selfMute = true;
       
-      await logic.connectLoopback('host', 64738, 'user', 'pass');
+      await logic.connectLoopback({ host: 'host', port: 64738, username: 'user', password: 'pass' });
       
       expect(mockUserStore.selfMute).toBe(false);
     });
 
     it('should log the loopback connection through the debug logger', async () => {
-      await logic.connectLoopback('host', 64738, 'user', 'pass');
+      await logic.connectLoopback({ host: 'host', port: 64738, username: 'user', password: 'pass' });
 
       expect(mockDebugLog).toHaveBeenCalledWith('[useConnectionLogic]', 'logentry.connected_loopback');
+    });
+
+    it('should connect to the named host and port with server-issued credentials', async () => {
+      await logic.connectLoopback({
+        host: 'loopback-host',
+        port: 4242,
+        username: 'dialog-user',
+        password: 'dialog-password',
+        tokens: ['loopback-token'],
+      });
+
+      expect(mockConnectionStore.connect).toHaveBeenCalledWith({
+        host: 'loopback-host',
+        port: 4242,
+        username: MUMBLE_USERNAME,
+        password: 'test-password',
+        tokens: ['loopback-token'],
+        accessToken: 'test-jwt-token',
+      });
     });
   });
 
@@ -938,6 +989,20 @@ describe('useConnectionLogic', () => {
       );
     });
 
+    it('should connect to the default loopback target when disconnected', async () => {
+      await logic.startLoopbackTest();
+
+      expect(mockVoiceStore.isLoopbackMode).toBe(true);
+      expect(mockConnectionStore.connect).toHaveBeenCalledWith({
+        host: 'localhost',
+        port: 64738,
+        username: MUMBLE_USERNAME,
+        password: 'test-password',
+        tokens: [],
+        accessToken: 'test-jwt-token',
+      });
+    });
+
     it('should set loopback mode when already connected', async () => {
       mockUserStore.thisUser = { session: 1 };
       
@@ -1032,7 +1097,7 @@ describe('useConnectionLogic', () => {
     });
 
     it('should set loopback mode if specified', async () => {
-      await logic.connectLoopback('h', 1, 'u', 'p');
+      await logic.connectLoopback({ host: 'h', port: 1, username: 'u', password: 'p' });
       
       expect(mockVoiceStore.isLoopbackMode).toBe(true);
     });
@@ -1089,13 +1154,15 @@ describe('useConnectionLogic', () => {
   });
 
   describe('connect() edge cases', () => {
-    it('should alert when user has no app_metadata', async () => {
+    it('should show a login notice when user has no app_metadata', async () => {
       mockAuth.getCurrentUser.mockResolvedValueOnce({ id: 'test-user' });
       mockAuth.getAccessToken.mockResolvedValueOnce(null);
       
       await logic.connect('host', 1234, 'user', 'pass');
       
-      expect(globalThis.alert).toHaveBeenCalled();
+      expect(mockUIStore.showNotice).toHaveBeenCalledWith(
+        'Failed to authenticate. Please log in again.'
+      );
     });
 
     it('should handle user without access_token gracefully', async () => {
@@ -1104,7 +1171,7 @@ describe('useConnectionLogic', () => {
       await logic.connect('host', 1234, 'user', 'pass');
       
       // Should show auth error since no token available
-      expect(globalThis.alert).toHaveBeenCalledWith(
+      expect(mockUIStore.showNotice).toHaveBeenCalledWith(
         'Failed to authenticate. Please log in again.'
       );
     });
@@ -1121,7 +1188,7 @@ describe('useConnectionLogic', () => {
       mockAudioStore.audioContext = { sampleRate: 44100 };
       
       // Use connectLoopback instead of connect
-      await logic.connectLoopback('host', 1234, 'user', 'pass');
+      await logic.connectLoopback({ host: 'host', port: 1234, username: 'user', password: 'pass' });
       
       // Should not show sample rate dialog in loopback mode
       expect(mockDialogStore.showSampleRateDialog).not.toHaveBeenCalled();
@@ -1168,6 +1235,7 @@ describe('useConnectionLogic', () => {
       await logic.connect('host', 1234, 'user', 'pass');
       
       expect(mockDialogStore.showErrorDialog).toHaveBeenCalled();
+      expect(globalThis.alert).not.toHaveBeenCalled();
       expect(mockUIStore.guacamoleFrame.stop).toHaveBeenCalled();
       expect(mockVoiceStore.endVoiceHandler).toHaveBeenCalled();
       expect(mockConnectionStore.disconnect).toHaveBeenCalled();
@@ -1182,7 +1250,7 @@ describe('useConnectionLogic', () => {
       mockVoiceStore.isLoopbackMode = true;
       mockUIStore.guacamoleFrame = { start: jest.fn(), show: jest.fn() };
       
-      await logic.connectLoopback('host', 1234, 'user', 'pass');
+      await logic.connectLoopback({ host: 'host', port: 1234, username: 'user', password: 'pass' });
       
       // Should not call guacamole frame in loopback mode
       expect(mockUIStore.guacamoleFrame.start).not.toHaveBeenCalled();

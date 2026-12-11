@@ -561,7 +561,7 @@ describe('mumble-client User', () => {
 
     test('_handlePacketLoss should return false for late packets', () => {
       user._lastVoiceSeqId = 10;
-      const result = user._handlePacketLoss(5, 20, 'Opus', 0, null);
+      const result = user._handlePacketLoss({ seqNum: 5, codec: 'Opus', target: 0, position: null });
       expect(result).toBe(false);
     });
 
@@ -570,9 +570,16 @@ describe('mumble-client User', () => {
       user._voice = { write: jest.fn(), once: jest.fn(), end: jest.fn() };
       
       // seqNum 10 with lastSeqId 5 means we lost packets 6-9 (4 packets)
-      const result = user._handlePacketLoss(10, 20, 'Opus', 0, null);
+      const result = user._handlePacketLoss({ seqNum: 10, codec: 'Opus', target: 0, position: null });
       
       expect(result).toBe(true);
+      expect(user._voice.write).toHaveBeenCalledTimes(4);
+      expect(user._voice.write).toHaveBeenCalledWith({
+        target: 0,
+        codec: 'Opus',
+        frame: null,
+        position: null
+      });
     });
 
     test('_handlePacketLoss should cap lost frames at 10', () => {
@@ -580,7 +587,7 @@ describe('mumble-client User', () => {
       user._voice = { write: jest.fn(), once: jest.fn(), end: jest.fn() };
       
       // seqNum 100 would mean 94 lost packets, but should cap at 10
-      user._handlePacketLoss(100, 20, 'Opus', 0, null);
+      user._handlePacketLoss({ seqNum: 100, codec: 'Opus', target: 0, position: null });
       
       // Should have called write 10 times for empty frames
       expect(user._voice.write).toHaveBeenCalledTimes(10);
@@ -654,10 +661,24 @@ describe('mumble-client User', () => {
     test('should write frames to voice stream', () => {
       const frames = [Buffer.from([1, 2, 3])];
       
-      user._onVoice(0, 'Opus', 0, frames, null, false);
+      user._onVoice({ seqNum: 0, codec: 'Opus', target: 0, frames, position: null, end: false });
       
       // Voice stream should be created and written to
       expect(user._voice).toBeDefined();
+    });
+
+    test('should forward packet target, codec and position with each frame', () => {
+      const frame = Buffer.from([1, 2, 3]);
+      const position = { x: 1, y: 2, z: 3 };
+
+      user._onVoice({ seqNum: 0, codec: 'Opus', target: 'whisper', frames: [frame], position, end: false });
+
+      expect(user._voice.write).toHaveBeenCalledWith({
+        target: 'whisper',
+        codec: 'Opus',
+        frame,
+        position
+      });
     });
 
     test('should end transmission when end flag is true', () => {
@@ -665,7 +686,7 @@ describe('mumble-client User', () => {
       user._voice = { write: jest.fn(), end: jest.fn() };
       user._voiceTimeout = { set: jest.fn(), clear: jest.fn() };
       
-      user._onVoice(0, 'Opus', 0, frames, null, true);
+      user._onVoice({ seqNum: 0, codec: 'Opus', target: 0, frames, position: null, end: true });
       
       expect(user._voice).toBeNull();
     });
@@ -674,7 +695,7 @@ describe('mumble-client User', () => {
       const frames = [Buffer.from([1])];
       client._codecs.getDuration = jest.fn(() => 20);
       
-      user._onVoice(10, 'Opus', 0, frames, null, false);
+      user._onVoice({ seqNum: 10, codec: 'Opus', target: 0, frames, position: null, end: false });
       
       // seqNum + duration/10 - 1 = 10 + 20/10 - 1 = 11
       expect(user._lastVoiceSeqId).toBe(11);
@@ -684,7 +705,7 @@ describe('mumble-client User', () => {
       user._voice = { end: jest.fn() };
       user._voiceTimeout = { clear: jest.fn() };
       
-      user._onVoice(0, 'Opus', 0, [], null, true);
+      user._onVoice({ seqNum: 0, codec: 'Opus', target: 0, frames: [], position: null, end: true });
       
       expect(user._voice).toBeNull();
     });
@@ -697,7 +718,7 @@ describe('mumble-client User', () => {
       const frames = [Buffer.from([1])];
       
       // Late packet (seqNum 50 < lastSeqId 100)
-      user._onVoice(50, 'Opus', 0, frames, null, false);
+      user._onVoice({ seqNum: 50, codec: 'Opus', target: 0, frames, position: null, end: false });
       
       // Frame should not be written
       expect(user._voice.write).not.toHaveBeenCalled();
