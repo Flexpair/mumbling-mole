@@ -181,7 +181,7 @@ describe('UI Freeze Regression (3.16.1)', () => {
     const startTime = Date.now();
     
     // Simulate the fixed 3.16.5 initialization sequence
-    function fixedInitializeUI_3_16_5() {
+    function fixedInitializeUI3165() {
       // Step 1: ko.applyBindings() is called IMMEDIATELY (no await ui.initialize())
       koApplyBindingsCallTime = Date.now() - startTime;
       
@@ -191,7 +191,7 @@ describe('UI Freeze Regression (3.16.1)', () => {
     }
     
     // Run the fixed initialization
-    fixedInitializeUI_3_16_5();
+    fixedInitializeUI3165();
     
     // PROOF: ko.applyBindings() was called immediately (<10ms)
     expect(resumeAttempts).toBe(0); // No audio initialization during UI init
