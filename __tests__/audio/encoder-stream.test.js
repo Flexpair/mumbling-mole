@@ -68,10 +68,15 @@ describe('EncoderStream - Initialization', () => {
   test('sets up worker message handler', () => {
     const mockWorker = new MockWorker();
     mockPool.get.mockReturnValue(mockWorker);
-    
-    new EncoderStream('Opus');
-    
+
+    const stream = new EncoderStream('Opus');
+    const onMessage = jest.spyOn(stream, '_onMessage').mockImplementation(() => {});
+    const data = { target: 31, position: 960 };
+
     expect(typeof mockWorker.onmessage).toBe('function');
+    mockWorker.onmessage({ data });
+    expect(onMessage).toHaveBeenCalledTimes(1);
+    expect(onMessage).toHaveBeenCalledWith(data);
   });
 });
 

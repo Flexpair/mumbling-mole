@@ -33,7 +33,7 @@ class UdpCrypt {
   }
 
   setDecryptIV(decryptIV) {
-    if (decryptIV.length != BLOCK_SIZE) {
+    if (decryptIV.length !== BLOCK_SIZE) {
       throw new Error('decryptIV must be exactly ' + BLOCK_SIZE + ' bytes');
     }
     this._decryptIV = decryptIV;
@@ -125,7 +125,7 @@ class UdpCrypt {
 
   _incrementIV() {
     for (let i = 0; i < BLOCK_SIZE; i++) {
-      if (++this._decryptIV[i] == 256) {
+      if (++this._decryptIV[i] === 256) {
         this._decryptIV[i] = 0;
       } else {
         break;
@@ -176,7 +176,7 @@ class UdpCrypt {
       result = this._handleLostPackets(ivbyte, withWraparound);
     }
 
-    if (result.success && this._decryptHistory[this._decryptIV[0]] == this._decryptIV[1]) {
+    if (result.success && this._decryptHistory[this._decryptIV[0]] === this._decryptIV[1]) {
       return { success: false, restore: false, lost: 0, late: 0 };
     }
 
@@ -217,7 +217,7 @@ class UdpCrypt {
     let lost = 0;
     let late = 0;
     
-    if (((this._decryptIV[0] + 1) & 0xFF) == ivbyte) {
+    if (((this._decryptIV[0] + 1) & 0xFF) === ivbyte) {
       // In order as expected
       if (!this._handleIVUpdate(ivbyte)) {
         return null;

@@ -7,6 +7,7 @@ import { useSettingsStore } from '../stores/settingsStore';
 import { useDialogStore } from '../stores/dialogStore';
 import { translate } from '../localize';
 import { clearCredentials, fetchCredentials } from '../auth/credentials-service.js';
+import { debugLog } from '../utils/debug-utils.js';
 import { startGuacamoleFrame } from './useGuacamole';
 import { registerExistingUsers, resetUIForConnection } from './useMumbleHelpers';
 import {
@@ -75,7 +76,7 @@ export function useConnectionLogic({ auth } = {}) {
   /**
    * Connect in loopback test mode
    */
-  async function connectLoopback(host, port, username, password, tokens = []) {
+  async function connectLoopback({ host, port, username, password, tokens = [] } = {}) {
     await _setupConnection({
       host, 
       port, 
@@ -154,7 +155,10 @@ export function useConnectionLogic({ auth } = {}) {
     // Auth check
     if (!auth) {
       console.error('[useConnectionLogic] Auth provider not available');
-      alert('Authentication system not initialized. Please refresh the page.');
+      dialogStore.showErrorDialog({
+        type: 'generic',
+        reason: 'Authentication system not initialized. Please refresh the page.',
+      });
       return;
     }
 
@@ -250,9 +254,9 @@ export function useConnectionLogic({ auth } = {}) {
   async function _establishClientConnection({
     host, port, username, password, tokens = [], serverCredentials, accessToken, attempt
   }) {
-    const client = await connectionStore.connect(
-      host, port, username, password, tokens, accessToken
-    );
+    const client = await connectionStore.connect({
+      host, port, username, password, tokens, accessToken,
+    });
     if (!isConnectionAttemptCurrent(attempt)) {
       if (connectionStore.getClient() === client) {
         connectionStore.disconnect();
@@ -268,7 +272,7 @@ export function useConnectionLogic({ auth } = {}) {
     if (!isConnectionAttemptCurrent(attempt)) return;
 
     const logKey = voiceStore.isLoopbackMode ? 'logentry.connected_loopback' : 'logentry.connected';
-    console.log(translate(logKey));
+    debugLog('[useConnectionLogic]', translate(logKey));
   }
 
   function _resetConnection() {
@@ -301,11 +305,7 @@ export function useConnectionLogic({ auth } = {}) {
 
     _resetConnection();
     console.error('Connection failed:', error);
-    if (dialogStore) {
-      dialogStore.showErrorDialog(error, connectionParams);
-    } else {
-      alert('Connection failed: ' + error.message);
-    }
+    dialogStore.showErrorDialog(error, connectionParams);
   }
 
   async function _requestLogin({ logout = false, attempt } = {}) {
@@ -313,7 +313,7 @@ export function useConnectionLogic({ auth } = {}) {
     clearCredentials();
     _resetConnection();
     const loginAttempt = beginConnectionAttempt();
-    alert('Failed to authenticate. Please log in again.');
+    uiStore.showNotice('Failed to authenticate. Please log in again.');
 
     if (logout) {
       try {
@@ -451,7 +451,7 @@ export function useConnectionLogic({ auth } = {}) {
       const port = config.defaults?.port || 64738;
       const username = config.defaults?.username || 'WebClient';
       const password = config.defaults?.password || '';
-      await connectLoopback(host, port, username, password);
+      await connectLoopback({ host, port, username, password });
     }
   };
 

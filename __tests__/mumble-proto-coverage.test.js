@@ -25,9 +25,9 @@ describe('MumbleProto Coverage', () => {
   };
 
   // Helper to verify unknown fields are skipped (covers default switch case)
-  const verifyUnknownField = (MessageType, validPayload) => {
-    const message = MessageType.create(validPayload);
-    const buffer = MessageType.encode(message).finish();
+  const verifyUnknownField = (messageType, validPayload) => {
+    const message = messageType.create(validPayload);
+    const buffer = messageType.encode(message).finish();
     
     // Append an unknown field (tag 999, varint 0)
     // Tag 999 = (999 << 3) | 0 = 7992
@@ -36,7 +36,7 @@ describe('MumbleProto Coverage', () => {
     const unknownField = Buffer.from([0xB8, 0x3E, 0x00]);
     const bufferWithUnknown = Buffer.concat([buffer, unknownField]);
     
-    const decoded = MessageType.decode(bufferWithUnknown);
+    const decoded = messageType.decode(bufferWithUnknown);
     expect(decoded).toBeDefined();
   };
 

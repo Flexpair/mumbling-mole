@@ -258,7 +258,7 @@ def _get_cors_headers(origin: Optional[str]) -> dict[str, str]:
 
 def get_nested_property(obj: dict, path: str) -> Any:
     """Extract nested property using dot notation (e.g., 'app_metadata.roles')."""
-    result: Any = obj
+    result: object = obj
     for part in path.split('.'):
         if isinstance(result, dict):
             result = result.get(part)
@@ -267,7 +267,7 @@ def get_nested_property(obj: dict, path: str) -> Any:
     return result
 
 
-def get_guacamole_user(roles: Any) -> Optional[str]:
+def get_guacamole_user(roles: object) -> Optional[str]:
     """Determine Guacamole user from an explicitly assigned application role."""
     if not isinstance(roles, list):
         return None

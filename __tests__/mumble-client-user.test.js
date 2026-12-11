@@ -561,7 +561,7 @@ describe('mumble-client User', () => {
 
     test('_handlePacketLoss should return false for late packets', () => {
       user._lastVoiceSeqId = 10;
-      const result = user._handlePacketLoss(5, 20, 'Opus', 0, null);
+      const result = user._handlePacketLoss({ seqNum: 5, codec: 'Opus', target: 0, position: null });
       expect(result).toBe(false);
     });
 
@@ -570,9 +570,16 @@ describe('mumble-client User', () => {
       user._voice = { write: jest.fn(), once: jest.fn(), end: jest.fn() };
       
       // seqNum 10 with lastSeqId 5 means we lost packets 6-9 (4 packets)
-      const result = user._handlePacketLoss(10, 20, 'Opus', 0, null);
+      const result = user._handlePacketLoss({ seqNum: 10, codec: 'Opus', target: 0, position: null });
       
       expect(result).toBe(true);
+      expect(user._voice.write).toHaveBeenCalledTimes(4);
+      expect(user._voice.write).toHaveBeenCalledWith({
+        target: 0,
+        codec: 'Opus',
+        frame: null,
+        position: null
+      });
     });
 
     test('_handlePacketLoss should cap lost frames at 10', () => {
@@ -580,7 +587,7 @@ describe('mumble-client User', () => {
       user._voice = { write: jest.fn(), once: jest.fn(), end: jest.fn() };
       
       // seqNum 100 would mean 94 lost packets, but should cap at 10
-      user._handlePacketLoss(100, 20, 'Opus', 0, null);
+      user._handlePacketLoss({ seqNum: 100, codec: 'Opus', target: 0, position: null });
       
       // Should have called write 10 times for empty frames
       expect(user._voice.write).toHaveBeenCalledTimes(10);

@@ -124,10 +124,11 @@ test.describe('Loopback Frequency Test', () => {
         await expect(loginTab).toBeVisible({ timeout: 5000 });
       } catch {
         // If nth(-1) doesn't work, try nth(0)
-        console.log('⏳ Trying first iframe instead...');
-        loginFrame = page.frameLocator(iframeSelector).nth(0);
-        loginTab = loginFrame.getByRole('button', { name: 'Log in' }).first();
-        await expect(loginTab).toBeVisible({ timeout: 10000 });
+        await test.step('Fall back to first Netlify Identity iframe', async () => {
+          loginFrame = page.frameLocator(iframeSelector).nth(0);
+          loginTab = loginFrame.getByRole('button', { name: 'Log in' }).first();
+          await expect(loginTab).toBeVisible({ timeout: 10000 });
+        });
       }
       console.log('✅ Found Netlify Identity iframe with content');
       
@@ -341,24 +342,13 @@ test.describe('Loopback Frequency Test', () => {
       console.log(`   Initial wait: ${TEST_CONFIG.BEEPER_INITIAL_WAIT}ms`);
       await page.waitForTimeout(TEST_CONFIG.BEEPER_INITIAL_WAIT);
 
-      const startWait = Date.now();
-      let firstFreqDetected = false;
-
-      while (Date.now() - startWait < TEST_CONFIG.BEEPER_MAX_WAIT) {
-        const freq = await page.evaluate(() => {
-          return globalThis.mumbleUi?.loopbackDominantFrequency || 0;
-        });
-
-        if (freq > 0) {
-          console.log(`   ✅ First frequency detected after ${Date.now() - startWait}ms: ${freq} Hz`);
-          firstFreqDetected = true;
-          break;
-        }
-
-        await page.waitForTimeout(100);
-      }
-
-      expect(firstFreqDetected).toBe(true);
+      await expect.poll(() => page.evaluate(() => {
+        return globalThis.mumbleUi?.loopbackDominantFrequency || 0;
+      }), {
+        message: 'Expected the loopback analyzer to detect a frequency',
+        timeout: TEST_CONFIG.BEEPER_MAX_WAIT,
+        intervals: [100],
+      }).toBeGreaterThan(0);
 
       // Collect multiple frequency readings
       console.log(`📊 Step 8: Collecting ${TEST_CONFIG.FREQUENCY_READINGS} frequency readings...`);
@@ -449,19 +439,20 @@ test.describe('Loopback Frequency Test', () => {
 
       expect(preMuteFreq).toBeGreaterThan(0);
 
-      console.log('   Programmatically muting via mumbleUi.requestMute while dialog remains open...');
-      await page.evaluate(() => {
-        const ui = globalThis.mumbleUi;
-        const thisUser = ui?.thisUser;
-        if (ui?.requestMute && thisUser) {
-          ui.requestMute(thisUser);
-        }
-      });
+      await test.step('Programmatically mute via mumbleUi.requestMute while connect dialog remains open', async () => {
+        await page.evaluate(() => {
+          const ui = globalThis.mumbleUi;
+          const thisUser = ui?.thisUser;
+          if (ui?.requestMute && thisUser) {
+            ui.requestMute(thisUser);
+          }
+        });
 
-      // Wait until selfMute flips to true so the audio gate can take effect
-      await page.waitForFunction(() => {
-        return globalThis.mumbleUi.selfMute === true;
-      }, { timeout: 2000 });
+        // Wait until selfMute flips to true so the audio gate can take effect
+        await page.waitForFunction(() => {
+          return globalThis.mumbleUi.selfMute === true;
+        }, { timeout: 2000 });
+      });
 
       await page.waitForTimeout(500);
 
@@ -627,7 +618,6 @@ test.describe('Loopback Frequency Test', () => {
     await page.waitForTimeout(500);
     console.log('✅ Resources cleaned up');
 
-    console.log('\n✅ TEST PASSED: All scenarios validated successfully!');
     console.log('   ✅ Piano button and 440 Hz frequency detection');
     console.log('   ✅ Mute/deaf state affects frequency analyzer');
     console.log('   ✅ Mode switching (loopback → normal)');

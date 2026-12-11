@@ -67,15 +67,13 @@ function reject(reqId, value, transfer) {
 }
 
 function registerEventProxy(id, obj, event, transform) {
-  obj.on(event, function (_) {
+  obj.on(event, function forwardEvent(...args) {
     postMessage({
       clientId: id.client,
       channelId: id.channel,
       userId: id.user,
       event: event,
-      value: transform
-        ? transform(...arguments)
-        : Array.from(arguments),
+      value: transform ? transform(...args) : args,
     });
   });
 }
@@ -230,7 +228,7 @@ function setupUser(id, user) {
 }
 
 // Extract message transform functions for better readability
-function transformMessageEvent(sender, message, users, channels, trees) {
+function transformMessageEvent([sender, message, users, channels, trees]) {
   return [
     sender.id,
     message,
@@ -358,7 +356,7 @@ function _registerClientEventProxies(id, client) {
   registerEventProxy(id, client, "newChannel", (it) => [setupChannel(id, it)]);
   registerEventProxy(id, client, "newUser", (it) => [setupUser(id, it)]);
   registerEventProxy(id, client, "messageSent", (messageText) => [messageText]);
-  registerEventProxy(id, client, "message", transformMessageEvent);
+  registerEventProxy(id, client, "message", (...eventArgs) => transformMessageEvent(eventArgs));
 }
 
 function _registerClientStatsMonitors(id, client) {

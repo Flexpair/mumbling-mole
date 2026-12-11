@@ -3,7 +3,12 @@ set -euo pipefail
 
 echo "🔧 Starting dev server..."
 SCRIPT_DIR=$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")" && pwd)
-cd "${SCRIPT_DIR}"
+# cd "" succeeds without changing directory, so reject an empty path explicitly.
+if [[ -z "${SCRIPT_DIR}" ]]; then
+    echo "❌ Failed to resolve script directory" >&2
+    exit 1
+fi
+cd -- "${SCRIPT_DIR}" || exit 1
 DEV_URL="${DEV_URL:-https://local.flexpair.app}"
 
 # Check readiness by opening a local TCP connection instead of sending a

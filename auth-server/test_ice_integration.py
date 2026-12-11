@@ -49,13 +49,18 @@ def _endpoint(protocol, host, port, timeout=60000):
 
 
 def _proxy(identity, endpoints, adapter_id=None):
-    body = _string(identity) + _string('') + b'\x00' + b'\x00' + b'\x00'
-    body += bytes([len(endpoints)])
-    for endpoint in endpoints:
-        body += endpoint
+    fields = [
+        _string(identity),
+        _string(''),
+        b'\x00',
+        b'\x00',
+        b'\x00',
+        bytes([len(endpoints)]),
+        *endpoints,
+    ]
     if adapter_id is not None:
-        body += _string(adapter_id)
-    return body
+        fields.append(_string(adapter_id))
+    return b''.join(fields)
 
 
 class FakeMurmurMeta:
@@ -75,11 +80,14 @@ class FakeMurmurMeta:
         with connection:
             connection.sendall(VALIDATE_CONNECTION_MESSAGE)
             self.requests.append(_receive_message(connection))
-            server_proxy = (
-                _string('1') + _string('s') + b'\x00' + b'\x00\x00' + b'\x01'
-                + struct.pack('<h', 1)
-                + _encapsulation(_string('127.0.0.1') + struct.pack('<ii', self.port, 60000) + b'\x00')
-            )
+            server_proxy = b''.join([
+                _string('1'),
+                _string('s'),
+                b'\x00',
+                b'\x00\x00',
+                b'\x01',
+                _endpoint(1, '127.0.0.1', self.port),
+            ])
             connection.sendall(_reply(1, b'\x01' + server_proxy))
             header, body = _receive_message(connection)
             self.requests.append((header, body))
@@ -126,15 +134,29 @@ class TestMurmurIceProtocol(unittest.TestCase):
         self.assertEqual(header, b'IceP\x01\x00\x01\x00\x00\x00' + struct.pack('<i', 14 + len(body)))
         self.assertEqual(
             body,
-            struct.pack('<i', 1) + _string('Meta') + _string('') + b'\x00'
-            + _string('getBootedServers') + b'\x02' + context + _encapsulation(b''),
+            b''.join([
+                struct.pack('<i', 1),
+                _string('Meta'),
+                _string(''),
+                b'\x00',
+                _string('getBootedServers'),
+                b'\x02',
+                context,
+                _encapsulation(b''),
+            ]),
         )
 
         _, body = self.murmur.requests[1]
-        self.assertTrue(body.startswith(
-            struct.pack('<i', 2) + _string('1') + _string('s') + b'\x00'
-            + _string('setAuthenticator') + b'\x00' + context
-        ))
+        expected_prefix = b''.join([
+            struct.pack('<i', 2),
+            _string('1'),
+            _string('s'),
+            b'\x00',
+            _string('setAuthenticator'),
+            b'\x00',
+            context,
+        ])
+        self.assertTrue(body.startswith(expected_prefix))
         self.assertEqual(self.murmur.callback_proxy.identity, murmur_ice.Identity('MumbleAuthenticator'))
         self.assertEqual(self.murmur.callback_proxy.endpoints[0].host, '127.0.0.1')
         self.assertNotEqual(self.murmur.callback_proxy.endpoints[0].port, 0)
