@@ -630,6 +630,45 @@ describe("worker.js", () => {
       const versionMessage = postMessageCalls.find(call => call.prop === 'serverVersion');
       expect(versionMessage).toBeDefined();
     });
+
+    describe("periodic root-channel check", () => {
+      beforeEach(() => {
+        // connectClient() flushes the connect promise with a real setTimeout
+        jest.useFakeTimers({ doNotFake: ["setTimeout"] });
+      });
+
+      afterEach(() => {
+        jest.useRealTimers();
+      });
+
+      test("initializes from a parentless channel on the first 500ms poll", async () => {
+        const { client, clientId } = await connectClient(56, "wss://test-periodic-root");
+        const rootPushes = () =>
+          postMessageCalls.filter((call) => call.clientId === clientId && call.prop === "root");
+        client.self = { id: 99 };
+        client.channels = { 0: createMockChannel() };
+
+        jest.advanceTimersByTime(499);
+        expect(rootPushes()).toEqual([]);
+
+        jest.advanceTimersByTime(1);
+        expect(rootPushes()).toEqual([expect.objectContaining({ value: 0 })]);
+      });
+
+      test("warns once with the 10s timeout when no root channel appears", async () => {
+        await connectClient(57, "wss://test-periodic-timeout");
+        const warnSpy = jest.spyOn(console, "warn").mockImplementation();
+
+        jest.advanceTimersByTime(9999);
+        expect(warnSpy).not.toHaveBeenCalled();
+
+        jest.advanceTimersByTime(60000);
+        expect(warnSpy.mock.calls).toEqual([
+          ["[WORKER] Failed to initialize: root channel not found after 10s"],
+        ]);
+        warnSpy.mockRestore();
+      });
+    });
   });
 
   describe("User setChannel method", () => {
