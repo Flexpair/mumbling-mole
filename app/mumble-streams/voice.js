@@ -49,7 +49,7 @@ import { Transform } from 'node:stream';
  */
 class Encoder extends Transform {
   constructor(dest) {
-    if (dest != 'server' && dest != 'client') {
+    if (dest !== 'server' && dest != 'client') {
       throw new TypeError('dest has to be either "server" or "client"');
     }
 
