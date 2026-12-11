@@ -49,7 +49,7 @@ describe('safeStoreToRefs', () => {
     const store = {
       value: mockRef(1),
       action: () => {},
-      method: function() {}
+      method: function method() {}
     };
     
     const refs = safeStoreToRefs(store);
