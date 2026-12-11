@@ -237,7 +237,7 @@ class User extends EventEmitter {
    * If this is a new transmission it emits the 'voice' event and if
    * the transmission has ended it closes the stream.
    */
-  _onVoice (seqNum, codec, target, frames, position, end) {
+  _onVoice ({ seqNum, codec, target, frames, position, end }) {
     debugLog('[MUMBLE-USER]', '_onVoice called - seqNum:', seqNum, 'codec:', codec, 'frames:', frames.length, 'end:', end)
 
     if (frames.length > 0) {
