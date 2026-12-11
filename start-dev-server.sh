@@ -9,7 +9,7 @@ if [[ -z "${SCRIPT_DIR}" ]]; then
     exit 1
 fi
 cd -- "${SCRIPT_DIR}" || exit 1
-DEV_URL="${DEV_URL:-https://local.flexpair.app}"
+DEV_URL="${DEV_URL:-https://local.flexpair.app:8443}"
 
 # Check readiness by opening a local TCP connection instead of sending a
 # clear-text HTTP request. Both services are intentionally bound to the local
