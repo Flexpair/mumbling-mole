@@ -48,7 +48,7 @@ it('mounts while authentication is pending and logs an unexpected rejection', as
   dialogStore.connectDialog = { address: '', port: '' };
   auth.init.mockReturnValue(initialization.promise);
   auth.getCurrentUser.mockResolvedValue({
-    get user_metadata() { throw failure; },
+    get userMetadata() { throw failure; },
   });
 
   try {
