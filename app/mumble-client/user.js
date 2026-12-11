@@ -165,13 +165,13 @@ class User extends EventEmitter {
 
   /**
    * Handles packet loss by inserting empty frames for lost packets.
-   * @param {number} seqNum - Current sequence number
-   * @param {number} duration - Duration of current packet
-   * @param {string} codec - Codec type
-   * @param {number} target - Target destination
-   * @param {*} position - Position data
+   * @param {object} packet - Voice packet being processed
+   * @param {number} packet.seqNum - Current sequence number
+   * @param {string} packet.codec - Codec type
+   * @param {number} packet.target - Target destination
+   * @param {*} packet.position - Position data
    */
-  _handlePacketLoss (seqNum, duration, codec, target, position) {
+  _handlePacketLoss ({ seqNum, codec, target, position }) {
     // Check if this is a late packet
     if (this._lastVoiceSeqId > seqNum) {
       return false // Packet is late, should be dropped
@@ -245,7 +245,7 @@ class User extends EventEmitter {
       
       // Handle packet loss for ongoing transmissions
       if (this._voice != null) {
-        const isValid = this._handlePacketLoss(seqNum, duration, codec, target, position)
+        const isValid = this._handlePacketLoss({ seqNum, codec, target, position })
         if (!isValid) {
           return
         }
