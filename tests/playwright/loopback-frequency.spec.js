@@ -209,17 +209,18 @@ test.describe('Loopback Frequency Test', () => {
       console.log('✅ Connect dialog visible');
 
       // STEP 2: Activate test mode via toggle
-      console.log('🔄 Step 2: Clicking Audio Test toggle...');
-      const testToggle = page.getByRole('button', { name: 'Audio Test' });
-      await expect(testToggle).toBeVisible({ timeout: 5000 });
-      await testToggle.click();
-      console.log('✅ Test toggle clicked');
+      await test.step('Activate test mode via Audio Test toggle', async () => {
+        const testToggle = page.getByRole('button', { name: 'Audio Test' });
+        await expect(testToggle).toBeVisible({ timeout: 5000 });
+        await testToggle.click();
+        console.log('✅ Test toggle clicked');
 
-      const isTestActive = await page.evaluate(() => {
-        return globalThis.mumbleUi?.connectDialog?.isTestActive || false;
+        const isTestActive = await page.evaluate(() => {
+          return globalThis.mumbleUi?.connectDialog?.isTestActive || false;
+        });
+        expect(isTestActive).toBe(true);
+        console.log('✅ Test mode activated');
       });
-      expect(isTestActive).toBe(true);
-      console.log('✅ Test mode activated');
     });
 
     await test.step('Wait for connection and audio components', async () => {
