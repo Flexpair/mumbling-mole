@@ -52,7 +52,7 @@ describe('AudioContextManager', () => {
         }
       }),
       
-      addEventListener: jest.fn(function(event, handler) {
+      addEventListener: jest.fn(function addEventListener(event, handler) {
         if (event === 'statechange') {
           this._stateChangeListeners.push(handler);
         }
