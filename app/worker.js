@@ -259,7 +259,7 @@ function findRootChannel(channels) {
 
 // Client state initialization manager - handles deferred initialization of client state
 class ClientInitializer {
-  constructor(id, client, ROOT_CHECK_INTERVAL_MS, ROOT_CHECK_MAX_COUNT, ROOT_CHECK_TIMEOUT_SECONDS) {
+  constructor(id, client, ROOT_CHECK_INTERVAL_MS, rOOTCHECKMAXCOUNT, ROOT_CHECK_TIMEOUT_SECONDS) {
     this.id = id;
     this.client = client;
     this.initialized = false;
