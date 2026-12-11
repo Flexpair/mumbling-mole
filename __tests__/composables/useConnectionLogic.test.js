@@ -1231,6 +1231,7 @@ describe('useConnectionLogic', () => {
       await logic.connect('host', 1234, 'user', 'pass');
       
       expect(mockDialogStore.showErrorDialog).toHaveBeenCalled();
+      expect(globalThis.alert).not.toHaveBeenCalled();
       expect(mockUIStore.guacamoleFrame.stop).toHaveBeenCalled();
       expect(mockVoiceStore.endVoiceHandler).toHaveBeenCalled();
       expect(mockConnectionStore.disconnect).toHaveBeenCalled();
