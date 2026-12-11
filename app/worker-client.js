@@ -250,7 +250,7 @@ class WorkerBasedMumbleClient extends EventEmitter {
     this.getMaxBitrate = function (...args) {
       return this._dummyClient.getMaxBitrate(...args);
     };
-    this.getActualBitrate = function (...args) {
+    this.getActualBitrate = function getActualBitrate(...args) {
       return this._dummyClient.getActualBitrate(...args);
     };
     let _setAudioQuality = this.setAudioQuality;
