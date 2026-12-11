@@ -18,7 +18,7 @@ describe('MumbleProto Coverage', () => {
   };
 
   // Helper to verify required fields throw error on decode
-  const verifyDecodeThrowsOnMissingField = (MessageType, buffer = Buffer.alloc(0)) => {
+  const verifyDecodeThrowsOnMissingField = (messageType, buffer = Buffer.alloc(0)) => {
     expect(() => {
       MessageType.decode(buffer);
     }).toThrow();
