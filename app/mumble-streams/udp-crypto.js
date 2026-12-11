@@ -194,8 +194,13 @@ class UdpCrypt {
       .setAutoPadding(false);
 
     const plainText = Buffer.alloc(cipherText.length - 4);
-    const tag = ocbDecrypt(cipherText.subarray(4), plainText, this._decryptIV,
-        encrypt.update.bind(encrypt), decrypt.update.bind(decrypt));
+    const tag = ocbDecrypt({
+      cipherText: cipherText.subarray(4),
+      plainText,
+      nonce: this._decryptIV,
+      aesEncrypt: encrypt.update.bind(encrypt),
+      aesDecrypt: decrypt.update.bind(decrypt),
+    });
 
     if (!tag || tag.compare(cipherText, 1, 4, 0, 3) !== 0) {
       this._decryptIV = saveiv;
@@ -305,7 +310,7 @@ function ocbEncrypt(plainText, cipherText, nonce, aesEncrypt) {
   return tag;
 }
 
-function ocbDecrypt(cipherText, plainText, nonce, aesEncrypt, aesDecrypt) {
+function ocbDecrypt({ cipherText, plainText, nonce, aesEncrypt, aesDecrypt }) {
   const checksum = Buffer.alloc(BLOCK_SIZE);
   let tmp = Buffer.alloc(BLOCK_SIZE);
   
