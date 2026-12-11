@@ -253,7 +253,7 @@ describe('Regression: BufferQueueNode initialization bug', () => {
   
   test('Voice stream handler should abort if BufferQueueNode.initialize() fails', async () => {
     // Setup with initialize() that throws error
-    MockBufferQueueNode.mockImplementationOnce(function(options) {
+    MockBufferQueueNode.mockImplementationOnce(function createFailingBufferQueueNode(options) {
       const instance = {
         options,
         _isReady: false,
