@@ -24,13 +24,13 @@ describe('useSlider composable', () => {
   });
 
   it('initializes correctly', () => {
-    const { isDragging } = useSlider(maxAllowedBandwidth, grossBandwidth, overheadBandwidth, minGrossBandwidth, sliderTrack);
+    const { isDragging } = useSlider({ maxAllowedBandwidth, grossBandwidth, overheadBandwidth, minGrossBandwidth, sliderTrack });
     expect(isDragging.value).toBe(false);
   });
 
   it('handles styles with maxAllowedBandwidth = 0', () => {
     maxAllowedBandwidth.value = 0;
-    const { thumbStyle, trackFillStyle, grossBadgeStyle, netBadgeStyle } = useSlider(maxAllowedBandwidth, grossBandwidth, overheadBandwidth, minGrossBandwidth, sliderTrack);
+    const { thumbStyle, trackFillStyle, grossBadgeStyle, netBadgeStyle } = useSlider({ maxAllowedBandwidth, grossBandwidth, overheadBandwidth, minGrossBandwidth, sliderTrack });
     
     expect(thumbStyle.value).toEqual({ width: '0%', left: '0%' });
     expect(trackFillStyle.value).toEqual({ width: '0%' });
@@ -39,7 +39,7 @@ describe('useSlider composable', () => {
   });
 
   it('calculates styles correctly', () => {
-    const { thumbStyle, trackFillStyle, grossBadgeStyle, netBadgeStyle } = useSlider(maxAllowedBandwidth, grossBandwidth, overheadBandwidth, minGrossBandwidth, sliderTrack);
+    const { thumbStyle, trackFillStyle, grossBadgeStyle, netBadgeStyle } = useSlider({ maxAllowedBandwidth, grossBandwidth, overheadBandwidth, minGrossBandwidth, sliderTrack });
     
     expect(thumbStyle.value).toEqual({ width: '10%', left: '50%' });
     expect(trackFillStyle.value).toEqual({ width: '50%' });
@@ -48,7 +48,7 @@ describe('useSlider composable', () => {
   });
 
   it('starts drag', () => {
-    const { onDragStart, isDragging } = useSlider(maxAllowedBandwidth, grossBandwidth, overheadBandwidth, minGrossBandwidth, sliderTrack);
+    const { onDragStart, isDragging } = useSlider({ maxAllowedBandwidth, grossBandwidth, overheadBandwidth, minGrossBandwidth, sliderTrack });
     
     onDragStart({ clientX: 200 }); // (200 - 100) / 1000 = 10% -> 10000
     
@@ -58,7 +58,7 @@ describe('useSlider composable', () => {
   });
 
   it('handles drag move and end', () => {
-    const { onDragStart } = useSlider(maxAllowedBandwidth, grossBandwidth, overheadBandwidth, minGrossBandwidth, sliderTrack);
+    const { onDragStart } = useSlider({ maxAllowedBandwidth, grossBandwidth, overheadBandwidth, minGrossBandwidth, sliderTrack });
     
     onDragStart({ clientX: 200 }); 
     
@@ -81,7 +81,7 @@ describe('useSlider composable', () => {
   });
 
   it('handles keydown logic correctly', () => {
-    const { onKeyDown } = useSlider(maxAllowedBandwidth, grossBandwidth, overheadBandwidth, minGrossBandwidth, sliderTrack);
+    const { onKeyDown } = useSlider({ maxAllowedBandwidth, grossBandwidth, overheadBandwidth, minGrossBandwidth, sliderTrack });
     
     const triggerKey = (key) => onKeyDown({ key, preventDefault: jest.fn() });
     
@@ -110,7 +110,7 @@ describe('useSlider composable', () => {
   });
   
   it('does nothing on update if sliderTrack is missing', () => {
-    const { onDragStart } = useSlider(maxAllowedBandwidth, grossBandwidth, overheadBandwidth, minGrossBandwidth, ref(null));
+    const { onDragStart } = useSlider({ maxAllowedBandwidth, grossBandwidth, overheadBandwidth, minGrossBandwidth, sliderTrack: ref(null) });
     grossBandwidth.value = 50000;
     onDragStart({ clientX: 200 }); // Should early return
     expect(grossBandwidth.value).toBe(50000);
