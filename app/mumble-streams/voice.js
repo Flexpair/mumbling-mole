@@ -311,7 +311,7 @@ function toVarint(i) {
  * @returns {number} Decoded integer
  */
 function fromVarint(b) {
-    if (b.length == 0) return null;
+    if (b.length === 0) return null;
     let length = 1;
     let i, v = b[0];
     if ((v & 0x80) === 0x00) {
