@@ -88,7 +88,7 @@ class Encoder extends Transform {
   }
 
   _encodeVoiceData(chunk, callback) {
-    if (chunk.codec == 'Opus') {
+    if (chunk.codec === 'Opus') {
       return this._encodeOpusFrames(chunk, callback);
     } else {
       return callback(new TypeError('Unknown codec: ' + chunk.codec));
