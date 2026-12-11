@@ -480,9 +480,7 @@ describe('mumble-streams Integration Tests', () => {
     });
 
     test('voice Encoder should require valid destination', () => {
-      expect(() => {
-        new mumbleStreams.voice.Encoder();
-      }).toThrow();
+      expect(() => new mumbleStreams.voice.Encoder()).toThrow();
     });
 
     test('voice Encoder should reject invalid destination string', () => {
