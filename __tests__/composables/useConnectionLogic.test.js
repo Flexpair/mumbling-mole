@@ -278,9 +278,9 @@ describe('useConnectionLogic', () => {
           guacamolePassword: 'guac-password',
         });
 
-      await logic.connect('host', 64738, 'user', 'pass');
+      await logic.connect({ host: 'host', port: 64738, username: 'user', password: 'pass' });
       logic.resetClient();
-      await logic.connect('host', 64738, 'user', 'pass');
+      await logic.connect({ host: 'host', port: 64738, username: 'user', password: 'pass' });
 
       expect(mockFetchCredentials).toHaveBeenCalledTimes(2);
       expect(mockFetchCredentials).toHaveBeenNthCalledWith(1, 'test-jwt-token', { forceRefresh: true });
@@ -303,10 +303,30 @@ describe('useConnectionLogic', () => {
       });
     });
 
+    it('should connect to the named host and port with server-issued credentials', async () => {
+      await logic.connect({
+        host: 'named-host',
+        port: 4242,
+        username: 'dialog-user',
+        password: 'dialog-password',
+        tokens: ['access-token'],
+      });
+
+      expect(mockConnectionStore.connect).toHaveBeenCalledTimes(1);
+      expect(mockConnectionStore.connect).toHaveBeenCalledWith({
+        host: 'named-host',
+        port: 4242,
+        username: MUMBLE_USERNAME,
+        password: 'test-password',
+        tokens: ['access-token'],
+        accessToken: 'test-jwt-token',
+      });
+    });
+
     it('should alert when auth is not provided', async () => {
       const logicNoAuth = useConnectionLogic({});
       
-      await logicNoAuth.connect('host', 64738, 'user', 'pass');
+      await logicNoAuth.connect({ host: 'host', port: 64738, username: 'user', password: 'pass' });
       
       expect(globalThis.alert).toHaveBeenCalledWith(
         'Authentication system not initialized. Please refresh the page.'
@@ -316,7 +336,7 @@ describe('useConnectionLogic', () => {
     it('should show a non-blocking notice when user is not authenticated', async () => {
       mockAuth.currentUser.mockReturnValue(null);
       
-      await logic.connect('host', 64738, 'user', 'pass');
+      await logic.connect({ host: 'host', port: 64738, username: 'user', password: 'pass' });
       
       expect(mockUIStore.showNotice).toHaveBeenCalledWith('Failed to authenticate. Please log in again.');
       expect(globalThis.alert).not.toHaveBeenCalled();
@@ -326,7 +346,7 @@ describe('useConnectionLogic', () => {
     it('should show the reauthentication notice before opening login', async () => {
       mockAuth.currentUser.mockReturnValue(null);
 
-      await logic.connect('host', 64738, 'user', 'pass');
+      await logic.connect({ host: 'host', port: 64738, username: 'user', password: 'pass' });
 
       expect(mockUIStore.showNotice).toHaveBeenCalledTimes(1);
       expect(mockUIStore.showNotice.mock.invocationCallOrder[0])
@@ -338,7 +358,7 @@ describe('useConnectionLogic', () => {
         status: 401,
       }));
       
-      await logic.connect('host', 64738, 'user', 'pass');
+      await logic.connect({ host: 'host', port: 64738, username: 'user', password: 'pass' });
       
       expect(mockUIStore.showNotice).toHaveBeenCalledWith(
         'Failed to authenticate. Please log in again.'
@@ -354,7 +374,7 @@ describe('useConnectionLogic', () => {
       });
       mockFetchCredentials.mockRejectedValue(credentialsError);
 
-      await logic.connect('host', 64738, 'user', 'pass');
+      await logic.connect({ host: 'host', port: 64738, username: 'user', password: 'pass' });
 
       expect(mockLogoutForReauthentication).not.toHaveBeenCalled();
       expect(mockAuth.openAuth).not.toHaveBeenCalled();
@@ -370,7 +390,7 @@ describe('useConnectionLogic', () => {
       }));
       mockLogoutForReauthentication.mockResolvedValueOnce(false);
 
-      await logic.connect('host', 64738, 'user', 'pass');
+      await logic.connect({ host: 'host', port: 64738, username: 'user', password: 'pass' });
 
       expect(mockAuth.openAuth).not.toHaveBeenCalled();
     });
@@ -387,14 +407,14 @@ describe('useConnectionLogic', () => {
         });
       mockLogoutForReauthentication.mockReturnValueOnce(staleLogout.promise);
 
-      const staleConnection = logic.connect('stale-host', 64738, 'stale-user', 'pass');
+      const staleConnection = logic.connect({ host: 'stale-host', port: 64738, username: 'stale-user', password: 'pass' });
       for (let attempt = 0; attempt < 20 && !mockLogoutForReauthentication.mock.calls.length; attempt++) {
         await Promise.resolve();
       }
       expect(mockLogoutForReauthentication).toHaveBeenCalledTimes(1);
 
       await useConnectionLogic({ auth: mockAuth })
-        .connect('current-host', 64738, 'current-user', 'pass');
+        .connect({ host: 'current-host', port: 64738, username: 'current-user', password: 'pass' });
       staleLogout.resolve(true);
       await staleConnection;
 
@@ -413,7 +433,7 @@ describe('useConnectionLogic', () => {
     it('should initialize audio context if not present', async () => {
       mockAudioStore.audioContext = null;
 
-      await logic.connect('host', 64738, 'user', 'pass');
+      await logic.connect({ host: 'host', port: 64738, username: 'user', password: 'pass' });
 
       expect(mockAudioStore.initializeAudioContext).toHaveBeenCalled();
     });
@@ -422,7 +442,7 @@ describe('useConnectionLogic', () => {
       mockAudioStore.audioContext = null;
       mockAudioStore.initializeAudioContext.mockResolvedValueOnce(null);
 
-      await logic.connect('host', 64738, 'user', 'pass');
+      await logic.connect({ host: 'host', port: 64738, username: 'user', password: 'pass' });
 
       expect(mockDialogStore.showErrorDialog).toHaveBeenCalledWith(
         expect.objectContaining({ message: expect.stringContaining('AudioContext') }),
@@ -438,7 +458,7 @@ describe('useConnectionLogic', () => {
       mockAudioStore.audioContext = null;
       mockAudioStore.initializeAudioContext.mockRejectedValueOnce(audioError);
 
-      await logic.connect('host', 64738, 'user', 'pass');
+      await logic.connect({ host: 'host', port: 64738, username: 'user', password: 'pass' });
 
       expect(mockDialogStore.showErrorDialog).toHaveBeenCalledWith(
         audioError,
@@ -452,7 +472,7 @@ describe('useConnectionLogic', () => {
     it('should show sample rate dialog for non-48kHz', async () => {
       mockAudioStore.audioContext = { sampleRate: 44100 };
       
-      await logic.connect('host', 64738, 'user', 'pass');
+      await logic.connect({ host: 'host', port: 64738, username: 'user', password: 'pass' });
       
       expect(mockDialogStore.showSampleRateDialog).toHaveBeenCalled();
       expect(mockDialogStore.sampleRateDialog.sampleRate).toBe(44100);
@@ -462,7 +482,7 @@ describe('useConnectionLogic', () => {
     it('should proceed with 48kHz sample rate', async () => {
       mockAudioStore.audioContext = { sampleRate: 48000 };
       
-      await logic.connect('host', 64738, 'user', 'pass');
+      await logic.connect({ host: 'host', port: 64738, username: 'user', password: 'pass' });
       
       expect(mockDialogStore.showSampleRateDialog).not.toHaveBeenCalled();
       expect(mockVoiceStore.setupVoiceForConnection).toHaveBeenCalled();
@@ -472,7 +492,7 @@ describe('useConnectionLogic', () => {
       const consoleLogSpy = jest.spyOn(console, 'log').mockImplementation(() => {});
 
       try {
-        await logic.connect('host', 64738, 'user', 'pass');
+        await logic.connect({ host: 'host', port: 64738, username: 'user', password: 'pass' });
 
         expect(mockDebugLog).toHaveBeenCalledWith('[useConnectionLogic]', 'logentry.connected');
         expect(consoleLogSpy).not.toHaveBeenCalled();
@@ -485,7 +505,7 @@ describe('useConnectionLogic', () => {
       mockVoiceStore.isLoopbackMode = true;
       mockUserStore.thisUser = { session: 1 };
 
-      await logic.connect('host', 64738, 'user', 'dialog-password');
+      await logic.connect({ host: 'host', port: 64738, username: 'user', password: 'dialog-password' });
 
       expect(mockConnectionStore.disconnect).toHaveBeenCalled();
       expect(mockVoiceStore.isLoopbackMode).toBe(false);
@@ -510,7 +530,7 @@ describe('useConnectionLogic', () => {
         throw guacamoleError;
       });
 
-      await logic.connect('host', 64738, 'user', 'dialog-password');
+      await logic.connect({ host: 'host', port: 64738, username: 'user', password: 'dialog-password' });
 
       expect(mockConnectionStore.connect).toHaveBeenCalled();
       expect(mockConnectionStore.disconnect).toHaveBeenCalledTimes(1);
@@ -524,7 +544,7 @@ describe('useConnectionLogic', () => {
         guacamoleStarted.resolve();
         return new Promise(() => {});
       });
-      const connection = logic.connect('host', 64738, 'user', 'pass');
+      const connection = logic.connect({ host: 'host', port: 64738, username: 'user', password: 'pass' });
       await guacamoleStarted.promise;
       await connection;
 
@@ -542,7 +562,7 @@ describe('useConnectionLogic', () => {
         };
       });
 
-      await logic.connect('host', 64738, 'user', 'pass');
+      await logic.connect({ host: 'host', port: 64738, username: 'user', password: 'pass' });
 
       expect(mockVoiceStore.setupVoiceForConnection).toHaveBeenCalled();
       expect(mockConnectionStore.connect).not.toHaveBeenCalled();
@@ -556,7 +576,7 @@ describe('useConnectionLogic', () => {
         mockAudioStore.audioContext = { sampleRate: 48000 };
       });
 
-      await logic.connect('host', 64738, 'user', 'pass');
+      await logic.connect({ host: 'host', port: 64738, username: 'user', password: 'pass' });
 
       expect(mockVoiceStore.setupVoiceForConnection).not.toHaveBeenCalled();
       expect(mockConnectionStore.connect).not.toHaveBeenCalled();
@@ -567,7 +587,7 @@ describe('useConnectionLogic', () => {
       mockAudioStore.audioContext = { sampleRate: 44100 };
       cachedAudioContextRead = () => logic.resetClient();
 
-      await logic.connect('old-host', 64738, 'old-user', 'pass');
+      await logic.connect({ host: 'old-host', port: 64738, username: 'old-user', password: 'pass' });
 
       expect(mockDialogStore.showSampleRateDialog).not.toHaveBeenCalled();
       expect(mockConnectionStore.connect).not.toHaveBeenCalled();
@@ -582,7 +602,7 @@ describe('useConnectionLogic', () => {
       mockVoiceStore.stopVoiceCapture.mockClear();
 
       const connection = useConnectionLogic({ auth: nextAuth })
-        .connect('next-host', 64738, 'next-user', 'pass');
+        .connect({ host: 'next-host', port: 64738, username: 'next-user', password: 'pass' });
 
       expect(mockVoiceStore.stopVoiceCapture).toHaveBeenCalledTimes(1);
 
@@ -606,9 +626,9 @@ describe('useConnectionLogic', () => {
           guacamolePassword: 'new-guac-password',
         }));
 
-      const firstConnection = logic.connect('old-host', 64738, 'old-user', 'pass');
+      const firstConnection = logic.connect({ host: 'old-host', port: 64738, username: 'old-user', password: 'pass' });
       const otherLogic = useConnectionLogic({ auth: secondAuth });
-      const secondConnection = otherLogic.connect('new-host', 64738, 'new-user', 'pass');
+      const secondConnection = otherLogic.connect({ host: 'new-host', port: 64738, username: 'new-user', password: 'pass' });
       await secondConnection;
       firstCredentials.resolve({
         mumblePassword: 'old-password',
@@ -644,13 +664,13 @@ describe('useConnectionLogic', () => {
         .mockResolvedValueOnce(currentClient);
 
       try {
-        await logic.connect('stale-host', 64738, 'stale-user', 'pass');
+        await logic.connect({ host: 'stale-host', port: 64738, username: 'stale-user', password: 'pass' });
         const staleNewUserHandler = staleClient.on.mock.calls
           .find(([eventName]) => eventName === 'newUser')[1];
         const staleMessageHandler = staleClient.on.mock.calls
           .find(([eventName]) => eventName === 'messageSent')[1];
 
-        await logic.connect('current-host', 64738, 'current-user', 'pass');
+        await logic.connect({ host: 'current-host', port: 64738, username: 'current-user', password: 'pass' });
         mockUserStore.registerUser.mockClear();
         mockUIStore.messageConfirmed = false;
 
@@ -674,14 +694,14 @@ describe('useConnectionLogic', () => {
         .mockResolvedValueOnce(currentClient);
 
       try {
-        await logic.connect('stale-host', 64738, 'stale-user', 'pass');
+        await logic.connect({ host: 'stale-host', port: 64738, username: 'stale-user', password: 'pass' });
         const staleMessageHandler = staleClient.on.mock.calls
           .find(([eventName]) => eventName === 'messageSent')[1];
         staleMessageHandler('stale message');
         jest.advanceTimersByTime(1000);
 
         const currentLogic = useConnectionLogic({ auth: mockAuth });
-        await currentLogic.connect('current-host', 64738, 'current-user', 'pass');
+        await currentLogic.connect({ host: 'current-host', port: 64738, username: 'current-user', password: 'pass' });
         const currentMessageHandler = currentClient.on.mock.calls
           .find(([eventName]) => eventName === 'messageSent')[1];
         currentMessageHandler('current message');
@@ -708,9 +728,9 @@ describe('useConnectionLogic', () => {
       };
 
       const staleConnection = useConnectionLogic({ auth: staleAuth })
-        .connect('stale-host', 64738, 'stale-user', 'pass');
+        .connect({ host: 'stale-host', port: 64738, username: 'stale-user', password: 'pass' });
       await useConnectionLogic({ auth: currentAuth })
-        .connect('current-host', 64738, 'current-user', 'pass');
+        .connect({ host: 'current-host', port: 64738, username: 'current-user', password: 'pass' });
 
       staleIdentity.resolve(null);
       await staleConnection;
@@ -746,14 +766,14 @@ describe('useConnectionLogic', () => {
       });
 
       const staleConnection = useConnectionLogic({ auth: staleAuth })
-        .connect('stale-host', 64738, 'stale-user', 'pass');
+        .connect({ host: 'stale-host', port: 64738, username: 'stale-user', password: 'pass' });
       for (let attempt = 0; attempt < 20 && !staleAuth.getAccessToken.mock.calls.length; attempt++) {
         await Promise.resolve();
       }
       expect(staleAuth.getAccessToken).toHaveBeenCalledTimes(1);
 
       const currentConnection = useConnectionLogic({ auth: currentAuth })
-        .connect('current-host', 64738, 'current-user', 'pass');
+        .connect({ host: 'current-host', port: 64738, username: 'current-user', password: 'pass' });
       await Promise.resolve();
       await Promise.resolve();
 
@@ -794,11 +814,11 @@ describe('useConnectionLogic', () => {
       mockConnectionStore.connect.mockImplementationOnce(async () => {
         mockConnectionStore.getClient.mockReturnValue(staleClient);
         nextConnection = useConnectionLogic({ auth: nextAuth })
-          .connect('next-host', 64738, 'next-user', 'pass');
+          .connect({ host: 'next-host', port: 64738, username: 'next-user', password: 'pass' });
         return staleClient;
       });
 
-      await logic.connect('stale-host', 64738, 'stale-user', 'pass');
+      await logic.connect({ host: 'stale-host', port: 64738, username: 'stale-user', password: 'pass' });
 
       expect(mockConnectionStore.disconnect).toHaveBeenCalled();
       nextIdentity.resolve(null);
@@ -1053,7 +1073,7 @@ describe('useConnectionLogic', () => {
 
   describe('performConnect()', () => {
     it('should setup voice for connection', async () => {
-      await logic.connect('h', 1, 'u', 'p');
+      await logic.connect({ host: 'h', port: 1, username: 'u', password: 'p' });
       
       expect(mockVoiceStore.setupVoiceForConnection).toHaveBeenCalledWith(true, null);
     });
@@ -1062,7 +1082,7 @@ describe('useConnectionLogic', () => {
       const setupError = new Error('Audio setup failed');
       mockVoiceStore.setupVoiceForConnection.mockRejectedValueOnce(setupError);
 
-      await logic.connect('h', 1, 'u', 'p');
+      await logic.connect({ host: 'h', port: 1, username: 'u', password: 'p' });
 
       expect(mockDialogStore.showErrorDialog).toHaveBeenCalledWith(
         setupError,
@@ -1077,7 +1097,7 @@ describe('useConnectionLogic', () => {
       const voiceReady = deferred();
       mockVoiceStore.setupVoiceForConnection.mockReturnValueOnce(voiceReady.promise);
 
-      const connection = logic.connect('h', 1, 'u', 'p');
+      const connection = logic.connect({ host: 'h', port: 1, username: 'u', password: 'p' });
       await Promise.resolve();
       await Promise.resolve();
       await Promise.resolve();
@@ -1100,7 +1120,7 @@ describe('useConnectionLogic', () => {
 
     it('should reject a dialog continuation after its auth session changes', async () => {
       mockAudioStore.audioContext = { sampleRate: 44100 };
-      await logic.connect('h', 1, 'u', 'p');
+      await logic.connect({ host: 'h', port: 1, username: 'u', password: 'p' });
       const connectionParams = mockDialogStore.sampleRateDialog.connectionParams;
       logic.resetClient();
 
@@ -1114,7 +1134,7 @@ describe('useConnectionLogic', () => {
 
     it('should cancel the pending sample-rate continuation and restore the retry dialog', async () => {
       mockAudioStore.audioContext = { sampleRate: 44100 };
-      await logic.connect('h', 1, 'u', 'p');
+      await logic.connect({ host: 'h', port: 1, username: 'u', password: 'p' });
       const connectionParams = mockDialogStore.sampleRateDialog.connectionParams;
 
       logic.cancelConnect(connectionParams);
@@ -1135,7 +1155,7 @@ describe('useConnectionLogic', () => {
       const stopVoiceInput = jest.fn();
       mockVoiceStore.setupVoiceForConnection.mockImplementationOnce(() => voiceSetup.promise);
 
-      const connection = logic.connect('h', 1, 'u', 'p');
+      const connection = logic.connect({ host: 'h', port: 1, username: 'u', password: 'p' });
       for (let attempt = 0; attempt < 10 && !mockVoiceStore.setupVoiceForConnection.mock.calls.length; attempt++) {
         await Promise.resolve();
       }
@@ -1154,7 +1174,7 @@ describe('useConnectionLogic', () => {
       mockAuth.getCurrentUser.mockResolvedValueOnce({ id: 'test-user' });
       mockAuth.getAccessToken.mockResolvedValueOnce(null);
       
-      await logic.connect('host', 1234, 'user', 'pass');
+      await logic.connect({ host: 'host', port: 1234, username: 'user', password: 'pass' });
       
       expect(mockUIStore.showNotice).toHaveBeenCalledWith(
         'Failed to authenticate. Please log in again.'
@@ -1164,7 +1184,7 @@ describe('useConnectionLogic', () => {
     it('should handle user without access_token gracefully', async () => {
       mockAuth.getAccessToken.mockResolvedValueOnce(null);
       
-      await logic.connect('host', 1234, 'user', 'pass');
+      await logic.connect({ host: 'host', port: 1234, username: 'user', password: 'pass' });
       
       // Should show auth error since no token available
       expect(mockUIStore.showNotice).toHaveBeenCalledWith(
@@ -1175,7 +1195,7 @@ describe('useConnectionLogic', () => {
     it('should show sample rate dialog for non-48kHz audio', async () => {
       mockAudioStore.audioContext = { sampleRate: 44100 };
       
-      await logic.connect('host', 1234, 'user', 'pass');
+      await logic.connect({ host: 'host', port: 1234, username: 'user', password: 'pass' });
       
       expect(mockDialogStore.showSampleRateDialog).toHaveBeenCalled();
     });
@@ -1228,7 +1248,7 @@ describe('useConnectionLogic', () => {
       mockDialogStore.connectDialog.isTestActive = true;
       mockConnectionStore.connect.mockRejectedValueOnce(testError);
       
-      await logic.connect('host', 1234, 'user', 'pass');
+      await logic.connect({ host: 'host', port: 1234, username: 'user', password: 'pass' });
       
       expect(mockDialogStore.showErrorDialog).toHaveBeenCalled();
       expect(globalThis.alert).not.toHaveBeenCalled();
