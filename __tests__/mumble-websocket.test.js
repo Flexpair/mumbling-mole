@@ -27,7 +27,7 @@ describe('mumble-websocket', () => {
         }
         return this;
       }),
-      _trigger: function(event, ...args) {
+      _trigger(event, ...args) {
         this._handlers?.[event]?.(...args);
       },
       destroy: jest.fn(),
