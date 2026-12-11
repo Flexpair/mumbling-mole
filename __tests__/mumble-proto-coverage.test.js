@@ -4,7 +4,7 @@ import $protobuf from "protobufjs/minimal.js";
 describe('MumbleProto Coverage', () => {
   
   // Helper to verify round-trip encoding/decoding
-  const verifyRoundTrip = (MessageType, payload) => {
+  const verifyRoundTrip = (messageType, payload) => {
     const message = MessageType.create(payload);
     const buffer = MessageType.encode(message).finish();
     const decoded = MessageType.decode(buffer);
