@@ -225,6 +225,28 @@ describe('mumble-client User', () => {
       expect(user._haveRequestedComment).toBe(false);
     });
 
+    test('should report hash updates in the update event', () => {
+      const listener = jest.fn();
+      user.on('update', listener);
+
+      user._update({ textureHash: 'hash123', commentHash: 'hash456', actor: 1 });
+
+      expect(listener).toHaveBeenCalledWith(undefined, {
+        textureHash: 'hash123',
+        commentHash: 'hash456'
+      });
+    });
+
+    test('should keep request flags when the message has no hashes', () => {
+      user._haveRequestedTexture = true;
+      user._haveRequestedComment = true;
+
+      user._update({ name: 'NoHashes', actor: 1 });
+
+      expect(user._haveRequestedTexture).toBe(true);
+      expect(user._haveRequestedComment).toBe(true);
+    });
+
     test('should update priority speaker status', () => {
       user._update({ prioritySpeaker: true, actor: 1 });
       expect(user.prioritySpeaker).toBe(true);
