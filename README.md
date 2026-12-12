@@ -34,7 +34,7 @@ npm run build:dev
 ./start-dev-server.sh
 ```
 
-The local browser entry point is <https://local.flexpair.app>. The development reverse proxy exposes HTTPS on port `443` and HTTP on port `80`; the application service listens on port `8081` and the authentication service on port `8082` inside the Compose network.
+The local browser entry point is <https://local.flexpair.app>. Inside the Compose network, the development reverse proxy listens for HTTPS on port `443` and redirects HTTP on port `80` to HTTPS; the application service listens on port `8081` and the authentication service on port `8082`. Only HTTPS is published to the host, on the unprivileged port `8443`, so a browser outside the dev container uses <https://local.flexpair.app:8443>.
 
 ## Build modes and npm scripts
 
