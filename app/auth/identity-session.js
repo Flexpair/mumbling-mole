@@ -48,7 +48,7 @@ function restoreSessionAfterTransientFailure({ user, currentUser, widgetStillOwn
   }
 }
 
-async function clearRejectedIdentitySession(identity, user, clearStoredSession, clearWidgetUser, currentUser, widgetStillOwnsUser) {
+async function clearRejectedIdentitySession({ identity, user, clearStoredSession, clearWidgetUser, currentUser, widgetStillOwnsUser }) {
   if (!currentUser && !widgetStillOwnsUser) {
     throw new Error('Identity session changed during validation');
   }
@@ -82,7 +82,7 @@ async function handleIdentitySessionValidationFailure({
     throw error;
   }
 
-  return await clearRejectedIdentitySession(identity, user, clearStoredSession, clearWidgetUser, currentUser, widgetStillOwnsUser);
+  return await clearRejectedIdentitySession({ identity, user, clearStoredSession, clearWidgetUser, currentUser, widgetStillOwnsUser });
 }
 
 export async function validateIdentitySession(identity, clearStoredSession = () => {}, clearWidgetUser = () => {

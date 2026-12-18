@@ -134,8 +134,16 @@ class TestMurmurIceProtocol(unittest.TestCase):
         self.assertEqual(header, b'IceP\x01\x00\x01\x00\x00\x00' + struct.pack('<i', 14 + len(body)))
         self.assertEqual(
             body,
-            struct.pack('<i', 1) + _string('Meta') + _string('') + b'\x00'
-            + _string('getBootedServers') + b'\x02' + context + _encapsulation(b''),
+            b''.join([
+                struct.pack('<i', 1),
+                _string('Meta'),
+                _string(''),
+                b'\x00',
+                _string('getBootedServers'),
+                b'\x02',
+                context,
+                _encapsulation(b''),
+            ]),
         )
 
         _, body = self.murmur.requests[1]

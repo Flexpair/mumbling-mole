@@ -100,21 +100,23 @@ describe('connectionStore', () => {
     });
 
     it('should return client when connected', async () => {
-      await store.connect('host', 64738, 'user', 'pass');
+      await store.connect({ host: 'host', port: 64738, username: 'user', password: 'pass' });
       expect(store.getClient()).toBe(mockClient);
     });
   });
 
   describe('connect()', () => {
     it('should connect to server', async () => {
-      const client = await store.connect('murmur', 64738, 'testuser', 'testpass', ['token1']);
+      const client = await store.connect({
+        host: 'murmur', port: 64738, username: 'testuser', password: 'testpass', tokens: ['token1'],
+      });
 
       expect(client).toBe(mockClient);
       expect(store.client.value).toBe(mockClient);
     });
 
     it('should store remoteHost and remotePort', async () => {
-      await store.connect('example.com', 443, 'user', 'pass');
+      await store.connect({ host: 'example.com', port: 443, username: 'user', password: 'pass' });
 
       expect(store.remoteHost.value).toBe('example.com');
       expect(store.remotePort.value).toBe(443);
@@ -123,7 +125,7 @@ describe('connectionStore', () => {
     it('should build correct WebSocket URL', async () => {
       const { buildWebSocketUrl } = await import('../../app/utils/websocket-url.js');
       
-      await store.connect('myhost', 12345, 'user', 'pass');
+      await store.connect({ host: 'myhost', port: 12345, username: 'user', password: 'pass' });
 
       expect(buildWebSocketUrl).toHaveBeenCalledWith(
         'myhost',
@@ -133,7 +135,14 @@ describe('connectionStore', () => {
     });
 
     it('should pass credentials to connector', async () => {
-      await store.connect('host', 64738, 'myuser', 'mypass', ['tok1', 'tok2']);
+      await store.connect({
+        host: 'host',
+        port: 64738,
+        username: 'myuser',
+        password: 'mypass',
+        tokens: ['tok1', 'tok2'],
+        accessToken: 'jwt-token',
+      });
 
       expect(mockConnector.connect).toHaveBeenCalledWith(
         expect.any(String),
@@ -141,17 +150,18 @@ describe('connectionStore', () => {
           username: 'myuser',
           password: 'mypass',
           tokens: ['tok1', 'tok2'],
+          accessToken: 'jwt-token',
         }),
         expect.objectContaining({ signal: expect.any(AbortSignal) })
       );
     });
 
-    it('should use empty tokens by default', async () => {
-      await store.connect('host', 64738, 'user', 'pass');
+    it('should use empty tokens and no access token by default', async () => {
+      await store.connect({ host: 'host', port: 64738, username: 'user', password: 'pass' });
 
       expect(mockConnector.connect).toHaveBeenCalledWith(
         expect.any(String),
-        expect.objectContaining({ tokens: [] }),
+        expect.objectContaining({ tokens: [], accessToken: null }),
         expect.objectContaining({ signal: expect.any(AbortSignal) })
       );
     });
@@ -160,7 +170,7 @@ describe('connectionStore', () => {
       const rawTokens = ['tok1', 'tok2'];
       const reactiveTokens = { __raw: rawTokens };
 
-      await store.connect('host', 64738, 'user', 'pass', reactiveTokens);
+      await store.connect({ host: 'host', port: 64738, username: 'user', password: 'pass', tokens: reactiveTokens });
 
       expect(mockConnector.connect).toHaveBeenCalledWith(
         expect.any(String),
@@ -170,26 +180,26 @@ describe('connectionStore', () => {
     });
 
     it('should log connection attempt', async () => {
-      await store.connect('host', 64738, 'user', 'pass');
+      await store.connect({ host: 'host', port: 64738, username: 'user', password: 'pass' });
 
       expect(mockLogger).toHaveBeenCalledWith('logentry.connecting', 'host');
     });
 
     it('should log successful connection', async () => {
-      await store.connect('host', 64738, 'user', 'pass');
+      await store.connect({ host: 'host', port: 64738, username: 'user', password: 'pass' });
 
       expect(mockLogger).toHaveBeenCalledWith('logentry.connected');
     });
 
     it('should disconnect existing client before new connection', async () => {
       // First connection
-      await store.connect('server1', 64738, 'user1', 'pass1');
+      await store.connect({ host: 'server1', port: 64738, username: 'user1', password: 'pass1' });
       
       // Disconnect mock
       const firstClient = store.client.value;
       
       // Second connection
-      await store.connect('server2', 64738, 'user2', 'pass2');
+      await store.connect({ host: 'server2', port: 64738, username: 'user2', password: 'pass2' });
 
       expect(firstClient.disconnect).toHaveBeenCalled();
     });
@@ -198,14 +208,15 @@ describe('connectionStore', () => {
       const error = new Error('Connection failed');
       mockConnector.connect.mockRejectedValueOnce(error);
 
-      await expect(store.connect('host', 64738, 'user', 'pass')).rejects.toThrow('Connection failed');
+      await expect(store.connect({ host: 'host', port: 64738, username: 'user', password: 'pass' }))
+        .rejects.toThrow('Connection failed');
       expect(mockLogger).toHaveBeenCalledWith('logentry.connection_failed', error);
     });
 
     it('should update isConnected after connection', async () => {
       expect(store.isConnected.value).toBe(false);
       
-      await store.connect('host', 64738, 'user', 'pass');
+      await store.connect({ host: 'host', port: 64738, username: 'user', password: 'pass' });
       
       expect(store.isConnected.value).toBe(true);
     });
@@ -217,7 +228,7 @@ describe('connectionStore', () => {
         resolveConnection = resolve;
       }));
 
-      const connection = store.connect('host', 64738, 'user', 'pass');
+      const connection = store.connect({ host: 'host', port: 64738, username: 'user', password: 'pass' });
       store.disconnect();
       resolveConnection(staleClient);
 
@@ -239,7 +250,7 @@ describe('connectionStore', () => {
         })
       ));
 
-      const connection = store.connect('host', 64738, 'user', 'pass');
+      const connection = store.connect({ host: 'host', port: 64738, username: 'user', password: 'pass' });
       await new Promise(resolve => setTimeout(resolve, 0));
       expect(capturedSignal).toBeDefined();
 
@@ -260,8 +271,8 @@ describe('connectionStore', () => {
         .mockReturnValueOnce(new Promise(resolve => { resolveFirst = resolve; }))
         .mockReturnValueOnce(new Promise(resolve => { resolveSecond = resolve; }));
 
-      const firstConnection = store.connect('first', 64738, 'first', 'pass');
-      const secondConnection = store.connect('second', 64738, 'second', 'pass');
+      const firstConnection = store.connect({ host: 'first', port: 64738, username: 'first', password: 'pass' });
+      const secondConnection = store.connect({ host: 'second', port: 64738, username: 'second', password: 'pass' });
       resolveSecond(secondClient);
       await expect(secondConnection).resolves.toBe(secondClient);
       resolveFirst(firstClient);
@@ -278,8 +289,8 @@ describe('connectionStore', () => {
     it('should share connector initialization between concurrent first connections', async () => {
       const { default: WorkerBasedMumbleConnector } = await import('../../app/worker-client.js');
 
-      const firstConnection = store.connect('first', 64738, 'first', 'pass');
-      const secondConnection = store.connect('second', 64738, 'second', 'pass');
+      const firstConnection = store.connect({ host: 'first', port: 64738, username: 'first', password: 'pass' });
+      const secondConnection = store.connect({ host: 'second', port: 64738, username: 'second', password: 'pass' });
 
       await expect(firstConnection).rejects.toMatchObject({
         code: 'CONNECTION_ATTEMPT_SUPERSEDED',
@@ -294,9 +305,9 @@ describe('connectionStore', () => {
         throw new Error('Worker startup failed');
       });
 
-      await expect(store.connect('first', 64738, 'first', 'pass'))
+      await expect(store.connect({ host: 'first', port: 64738, username: 'first', password: 'pass' }))
         .rejects.toThrow('Worker startup failed');
-      await expect(store.connect('second', 64738, 'second', 'pass'))
+      await expect(store.connect({ host: 'second', port: 64738, username: 'second', password: 'pass' }))
         .resolves.toBe(mockClient);
 
       expect(WorkerBasedMumbleConnector).toHaveBeenCalledTimes(2);
@@ -305,7 +316,7 @@ describe('connectionStore', () => {
 
   describe('disconnect()', () => {
     it('should disconnect client', async () => {
-      await store.connect('host', 64738, 'user', 'pass');
+      await store.connect({ host: 'host', port: 64738, username: 'user', password: 'pass' });
       
       store.disconnect();
 
@@ -313,7 +324,7 @@ describe('connectionStore', () => {
     });
 
     it('should clear client reference', async () => {
-      await store.connect('host', 64738, 'user', 'pass');
+      await store.connect({ host: 'host', port: 64738, username: 'user', password: 'pass' });
       
       store.disconnect();
 
@@ -322,7 +333,7 @@ describe('connectionStore', () => {
     });
 
     it('should clear remoteHost and remotePort', async () => {
-      await store.connect('host', 64738, 'user', 'pass');
+      await store.connect({ host: 'host', port: 64738, username: 'user', password: 'pass' });
       
       store.disconnect();
 
@@ -369,7 +380,7 @@ describe('connectionStore', () => {
     });
 
     it('should create connector on first connection', async () => {
-      await store.connect('host', 64738, 'user', 'pass');
+      await store.connect({ host: 'host', port: 64738, username: 'user', password: 'pass' });
       
       expect(store.connector.value).toBe(mockConnector);
     });
