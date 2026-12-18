@@ -220,12 +220,10 @@ class WorkerBasedMumbleClient extends EventEmitter {
 
     connector._addCall(this, "createVoiceStream", id);
     let _createVoiceStream = this.createVoiceStream;
-    this.createVoiceStream = function () {
+    this.createVoiceStream = function createVoiceStream(...args) {
       let voiceId = connector._nextVoiceId++;
 
-      let args = Array.from(arguments);
-      args.unshift(voiceId);
-      _createVoiceStream.call(this, ...args);
+      _createVoiceStream.call(this, voiceId, ...args);
 
       return new Writable({
         write(chunk, encoding, callback) {
