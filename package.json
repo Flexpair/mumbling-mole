@@ -47,7 +47,7 @@
     "esbuild-plugin-vue3": "0.5.1",
     "esbuild-sass-plugin": "3.7.0",
     "jest": "30.5.2",
-    "jsdom": "31.0.1",
+    "jsdom": "31.2.0",
     "keyboardjs": "2.8.1",
     "knip": "6.51.1",
     "libopus.js": "0.0.1",
