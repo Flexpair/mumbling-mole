@@ -332,14 +332,7 @@ class MumbleClient extends EventEmitter {
       return;
     }
     debugLog('[MUMBLE-CLIENT]', 'Found user:', user.name, 'Forwarding voice data')
-    user._onVoice(
-      chunk.seqNum,
-      chunk.codec,
-      chunk.target,
-      chunk.frames,
-      chunk.position,
-      chunk.end
-    )
+    user._onVoice(chunk)
   }
 
   /**
