@@ -29,15 +29,14 @@ class AudioBufferWrapper {
   }
 }
 
+/**
+ * Subclasses implement _get(index) to return the sample at index as a float.
+ */
 class TypedArrayWrapper {
   constructor(channels, interleaved, data) {
     this._channels = channels;
     this._interleaved = interleaved;
     this._data = data;
-  }
-
-  _get(index) {
-    return this._data[index];
   }
 
   toChannelData() {
@@ -82,6 +81,10 @@ class Float32ArrayWrapper extends TypedArrayWrapper {
       throw new TypeError('Unsupported buffer type for Float32ArrayWrapper');
     }
     super(channels, interleaved, view);
+  }
+
+  _get(index) {
+    return this._data[index];
   }
 }
 

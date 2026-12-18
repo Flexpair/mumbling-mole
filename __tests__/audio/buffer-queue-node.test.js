@@ -383,9 +383,7 @@ describe('BufferQueueNode - Error Handling', () => {
   });
 
   test('handles unsupported buffer type in Int16ArrayWrapper', () => {
-    expect(() => {
-      new Int16ArrayWrapper(1, false, { not: 'a buffer' });
-    }).toThrow('Unsupported buffer type');
+    expect(() => new Int16ArrayWrapper(1, false, { not: 'a buffer' })).toThrow('Unsupported buffer type');
   });
 });
 

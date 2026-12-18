@@ -342,24 +342,13 @@ test.describe('Loopback Frequency Test', () => {
       console.log(`   Initial wait: ${TEST_CONFIG.BEEPER_INITIAL_WAIT}ms`);
       await page.waitForTimeout(TEST_CONFIG.BEEPER_INITIAL_WAIT);
 
-      const startWait = Date.now();
-      let firstFreqDetected = false;
-
-      while (Date.now() - startWait < TEST_CONFIG.BEEPER_MAX_WAIT) {
-        const freq = await page.evaluate(() => {
-          return globalThis.mumbleUi?.loopbackDominantFrequency || 0;
-        });
-
-        if (freq > 0) {
-          console.log(`   ✅ First frequency detected after ${Date.now() - startWait}ms: ${freq} Hz`);
-          firstFreqDetected = true;
-          break;
-        }
-
-        await page.waitForTimeout(100);
-      }
-
-      expect(firstFreqDetected).toBe(true);
+      await expect.poll(() => page.evaluate(() => {
+        return globalThis.mumbleUi?.loopbackDominantFrequency || 0;
+      }), {
+        message: 'Expected the loopback analyzer to detect a frequency',
+        timeout: TEST_CONFIG.BEEPER_MAX_WAIT,
+        intervals: [100],
+      }).toBeGreaterThan(0);
 
       // Collect multiple frequency readings
       console.log(`📊 Step 8: Collecting ${TEST_CONFIG.FREQUENCY_READINGS} frequency readings...`);

@@ -57,14 +57,16 @@ export const useConnectionStore = defineStore('connection', () => {
   
   /**
    * Connect to Mumble server via WebSocket
-   * @param {string} host - Server hostname
-   * @param {string|number} port - Server port. Can be a number (e.g., 64738) or a string in the format "port/path" (e.g., "443/murmur" or "443/ws").
-   * @param {string} username - Username
-   * @param {string} password - Password
-   * @param {Array} tokens - Access tokens
+   * @param {object} options - Connection options
+   * @param {string} options.host - Server hostname
+   * @param {string|number} options.port - Server port. Can be a number (e.g., 64738) or a string in the format "port/path" (e.g., "443/murmur" or "443/ws").
+   * @param {string} options.username - Username
+   * @param {string} options.password - Password
+   * @param {Array} [options.tokens=[]] - Access tokens
+   * @param {string|null} [options.accessToken=null] - Identity access token for the authenticated WebSocket tunnel
    * @returns {Promise<MumbleClient>} Connected client instance
    */
-  async function connect(host, port, username, password, tokens = [], accessToken = null) {
+  async function connect({ host, port, username, password, tokens = [], accessToken = null }) {
     connectionController?.abort();
     const controller = new AbortController();
     connectionController = controller;

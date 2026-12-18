@@ -258,7 +258,7 @@ def _get_cors_headers(origin: Optional[str]) -> dict[str, str]:
 
 def get_nested_property(obj: dict, path: str) -> Any:
     """Extract nested property using dot notation (e.g., 'app_metadata.roles')."""
-    result: Any = obj
+    result: object = obj
     for part in path.split('.'):
         if isinstance(result, dict):
             result = result.get(part)

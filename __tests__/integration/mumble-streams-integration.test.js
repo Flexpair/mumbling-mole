@@ -235,9 +235,7 @@ describe('mumble-streams Integration Tests', () => {
     });
 
     test('should throw error for invalid destination', () => {
-      expect(() => {
-        new voice.Encoder('invalid');
-      }).toThrow(TypeError);
+      expect(() => new voice.Encoder('invalid')).toThrow(TypeError);
     });
 
     test('should create voice Decoder for server source', () => {
@@ -480,21 +478,15 @@ describe('mumble-streams Integration Tests', () => {
     });
 
     test('voice Encoder should require valid destination', () => {
-      expect(() => {
-        new mumbleStreams.voice.Encoder();
-      }).toThrow();
+      expect(() => new mumbleStreams.voice.Encoder()).toThrow();
     });
 
     test('voice Encoder should reject invalid destination string', () => {
-      expect(() => {
-        new mumbleStreams.voice.Encoder('invalid');
-      }).toThrow(TypeError);
+      expect(() => new mumbleStreams.voice.Encoder('invalid')).toThrow(TypeError);
     });
 
     test('voice Decoder should require valid source', () => {
-      expect(() => {
-        new mumbleStreams.voice.Decoder();
-      }).toThrow();
+      expect(() => new mumbleStreams.voice.Decoder()).toThrow();
     });
 
     test('udpCrypto should validate key size', () => {
