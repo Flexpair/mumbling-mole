@@ -157,4 +157,11 @@ COPY --chown=node:node --chmod=555 ./docker-entrypoint.sh /home/node/docker-entr
 USER node
 WORKDIR /home/node
 
+# The auth server runs in the background, so a crash would not stop the container.
+# Probe it where websockify calls it; SKIP_TUNNEL=1 starts no auth server.
+HEALTHCHECK --interval=30s --timeout=5s --start-period=10s --retries=3 \
+    CMD test "${SKIP_TUNNEL:-}" = "1" || /opt/venv/bin/python3 -I -c \
+        "import http.client, sys; conn = http.client.HTTPConnection('127.0.0.1', int(sys.argv[1]), timeout=3); conn.request('GET', '/api/health'); sys.exit(conn.getresponse().status != 200)" \
+        "${AUTH_SERVER_PORT:-8082}"
+
 ENTRYPOINT ["/usr/bin/tini", "--", "/home/node/docker-entrypoint.sh"]

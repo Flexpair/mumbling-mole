@@ -217,16 +217,12 @@ describe('mumble-client Integration Tests', () => { // NOSONAR - nested describe
 
     test('should require username option', () => {
       // MumbleClient requires username - should throw if missing
-      expect(() => {
-        new MumbleClient({});
-      }).toThrow('No username given');
+      expect(() => new MumbleClient({})).toThrow('No username given');
     });
 
     test('should require username in options', () => {
       // Empty options should throw due to missing username
-      expect(() => {
-        new MumbleClient({});
-      }).toThrow('No username given');
+      expect(() => new MumbleClient({})).toThrow('No username given');
     });
 
     test('connectDataStream should handle invalid stream gracefully', async () => {

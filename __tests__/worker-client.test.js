@@ -581,6 +581,22 @@ describe('WorkerBasedMumbleClient', () => {
       })).not.toThrow();
       expect(connector._clients['test-client-id']).toBeUndefined();
     });
+
+    test('createVoiceStream prepends a fresh voice ID to the caller arguments', () => {
+      const voiceId = connector._nextVoiceId;
+
+      client.createVoiceStream(960, 31);
+
+      expect(connector._nextVoiceId).toBe(voiceId + 1);
+      expect(connector._worker.postMessage).toHaveBeenCalledWith(
+        expect.objectContaining({
+          clientId: 'test-client-id',
+          method: 'createVoiceStream',
+          payload: [voiceId, 960, 31]
+        }),
+        undefined
+      );
+    });
   });
 
   describe('Bandwidth Methods', () => {
