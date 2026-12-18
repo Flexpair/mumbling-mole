@@ -155,7 +155,10 @@ export function useConnectionLogic({ auth } = {}) {
     // Auth check
     if (!auth) {
       console.error('[useConnectionLogic] Auth provider not available');
-      alert('Authentication system not initialized. Please refresh the page.');
+      dialogStore.showErrorDialog({
+        type: 'generic',
+        reason: 'Authentication system not initialized. Please refresh the page.',
+      });
       return;
     }
 
@@ -302,11 +305,7 @@ export function useConnectionLogic({ auth } = {}) {
 
     _resetConnection();
     console.error('Connection failed:', error);
-    if (dialogStore) {
-      dialogStore.showErrorDialog(error, connectionParams);
-    } else {
-      alert('Connection failed: ' + error.message);
-    }
+    dialogStore.showErrorDialog(error, connectionParams);
   }
 
   async function _requestLogin({ logout = false, attempt } = {}) {
