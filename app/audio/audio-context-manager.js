@@ -42,7 +42,9 @@ class AudioContextManager {
         // AUTO-RESUME: Try to resume suspended AudioContext after first user interaction
         // This handles browsers that auto-suspend AudioContext until user interacts
         if (this.audioContext?.state === 'suspended') {
-          this.resumeAudioContext();
+          // PROMISE-HANDLING: Catch and log resume errors to satisfy S9383
+          // (unhandled promise rejection) without changing fire-and-forget behavior
+          this.resumeAudioContext().catch(err => console.error('Auto-resume failed:', err));
         }
         
         // CLEANUP: Remove listeners after first interaction (no longer needed)
