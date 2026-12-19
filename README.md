@@ -129,7 +129,9 @@ docker build --target prod -t mumbling-mole:prod \
   --build-arg GIT_COMMIT="$(git rev-parse HEAD)" .
 ```
 
-The Dev Container uses [.devcontainer/docker-compose.yml](.devcontainer/docker-compose.yml). It starts the development service together with Murmur, nginx, and the Guacamole services, installs dependencies and Chromium during creation, and forwards port `443`. The Compose file requires local Mumble, Murmur ICE, and Guacamole secrets; keep their values outside the repository.
+The Dev Container uses [.devcontainer/docker-compose.yml](.devcontainer/docker-compose.yml). It starts the development service together with Murmur, nginx, and the Guacamole services, installs dependencies and Chromium during creation, and forwards port `8443`. The Compose file requires local Mumble, Murmur ICE, and Guacamole secrets; keep their values outside the repository.
+
+When upgrading an existing Dev Container, add `https://local.flexpair.app:8443` to the comma-separated `AUTH_ALLOWED_ORIGINS` value in `.devcontainer/.env`, preserving any existing origins. For the standard local setup, use `AUTH_ALLOWED_ORIGINS=https://local.flexpair.app,https://local.flexpair.app:8443`. Rebuild the Dev Container to apply the updated environment.
 
 Default production startup runs the WebSocket tunnel and authentication service through [docker-entrypoint.sh](docker-entrypoint.sh). Murmur must have its ICE interface enabled on a private network, and the auth service must be registered as its external authenticator. Configure these runtime settings:
 
