@@ -44,6 +44,7 @@ class AudioContextManager {
         if (this.audioContext?.state === 'suspended') {
           // PROMISE-HANDLING: Catch and log resume errors to satisfy S9383
           // (unhandled promise rejection) without changing fire-and-forget behavior
+          // no-dd-sa:javascript-best-practices/no-console: intentional error logging for diagnosis
           this.resumeAudioContext().catch(err => console.error('Auto-resume failed:', err));
         }
         
