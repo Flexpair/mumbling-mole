@@ -122,12 +122,12 @@ const handleConnect = () => {
     if (retrySessionValidation) void retrySessionValidation();
     return;
   }
-  connectionLogic.connect(
-    address.value,
-    port.value,
-    username.value,
-    password.value
-  );
+  connectionLogic.connect({
+    host: address.value,
+    port: port.value,
+    username: username.value,
+    password: password.value,
+  });
 };
 </script>
 
