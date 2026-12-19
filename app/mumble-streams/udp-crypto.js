@@ -62,7 +62,7 @@ class UdpCrypt {
   encrypt(plainText) {
     // First, increase our IV
     for (let i = 0; i < BLOCK_SIZE; i++) {
-      if (++this._encryptIV[i] == 256) {
+      if (++this._encryptIV[i] === 256) {
         this._encryptIV[i] = 0;
       } else {
         break;
