@@ -27,11 +27,11 @@ class User extends EventEmitter {
    * Updates boolean flags with optional invalidation side effects.
    * @private
    */
-  _updateWithInvalidation (msg, msgKey, changeKey, privateKey, shouldInvalidate) {
+  _updateWithInvalidation (msg, { msgKey, changeKey, privateKey, invalidate }) {
     if (msg[msgKey] != null) {
       this[privateKey] = msg[msgKey]
-      if (shouldInvalidate) {
-        shouldInvalidate.call(this)
+      if (invalidate) {
+        invalidate.call(this)
       }
       return { [changeKey]: msg[msgKey] }
     }
@@ -59,10 +59,18 @@ class User extends EventEmitter {
 
     // Hash updates with invalidation
     Object.assign(changes,
-      this._updateWithInvalidation(msg, 'textureHash', 'textureHash', '_textureHash', 
-        () => { this._haveRequestedTexture = false }),
-      this._updateWithInvalidation(msg, 'commentHash', 'commentHash', '_commentHash',
-        () => { this._haveRequestedComment = false })
+      this._updateWithInvalidation(msg, {
+        msgKey: 'textureHash',
+        changeKey: 'textureHash',
+        privateKey: '_textureHash',
+        invalidate: () => { this._haveRequestedTexture = false }
+      }),
+      this._updateWithInvalidation(msg, {
+        msgKey: 'commentHash',
+        changeKey: 'commentHash',
+        privateKey: '_commentHash',
+        invalidate: () => { this._haveRequestedComment = false }
+      })
     )
 
     // SERVER-STATE-SYNC: Synchronize UI with server's authoritative state
