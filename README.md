@@ -85,7 +85,7 @@ Browser
   Mumble server (murmur:64738)
 ```
 
-The browser does not connect to Mumble with WebRTC. The client sends and receives Mumble traffic through the WebSocket tunnel. The normal local path is `https://local.flexpair.app` → nginx → the application service on `8081` → websockify → the Mumble server.
+The browser does not connect to Mumble with WebRTC. The client sends and receives Mumble traffic through the WebSocket tunnel. The normal local path is `https://local.flexpair.app:8443` → nginx → the application service on `8081` → websockify → the Mumble server.
 
 The WebSocket tunnel validates the logged-in identity token before forwarding traffic to Mumble and rate-limits tunnel handshakes by client IP and authenticated user. Reverse proxies in front of websockify must overwrite or securely forward `X-Forwarded-For` on the `/murmur` route so the IP limit is applied to the actual client.
 
