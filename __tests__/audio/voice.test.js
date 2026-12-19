@@ -917,6 +917,23 @@ describe('initVoice Integration Tests', () => {
       // Verify addEventListener was called on track
       expect(mockTrack.addEventListener).toHaveBeenCalledWith('ended', expect.any(Function));
     });
+
+    test('should route each callback to its own role when the pipeline is ready', async () => {
+      const onData = jest.fn();
+      const onError = jest.fn();
+      const onReady = jest.fn();
+
+      mockGetUserMedia.mockResolvedValue(mockMediaStream);
+
+      initVoice(onData, onError, onReady);
+
+      await new Promise(resolve => setTimeout(resolve, 50));
+
+      expect(onReady).toHaveBeenCalledTimes(1);
+      expect(onReady).toHaveBeenCalledWith(mockGainNode);
+      expect(onData).not.toHaveBeenCalled();
+      expect(onError).not.toHaveBeenCalled();
+    });
   });
 
   describe('Error Handling', () => {
