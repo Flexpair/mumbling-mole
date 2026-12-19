@@ -532,9 +532,8 @@ class _DeadlineReader:
             result = bytes(self.buffer)
             self.buffer.clear()
             return result
-        else:
-            while len(self.buffer) < size:
-                self._read_more(min(4096, size - len(self.buffer)))
+        while len(self.buffer) < size:
+            self._read_more(min(4096, size - len(self.buffer)))
         result = bytes(self.buffer[:size])
         del self.buffer[:size]
         return result
