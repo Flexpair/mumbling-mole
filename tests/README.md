@@ -76,7 +76,7 @@ Use the npm scripts instead of invoking the runner directly so the repository co
 Playwright is configured in `playwright.config.js` with `testDir: './tests/playwright'` and Chromium as the test browser. The default base URL is:
 
 ```text
-https://local.flexpair.app
+https://local.flexpair.app:8443
 ```
 
 Set `PLAYWRIGHT_BASE_URL` when a different test endpoint is intentional. The configuration grants microphone permission, uses a fake microphone, runs audio tests sequentially with one worker, and stores reports and failure artifacts under `test-results/` and `playwright-report/`.
@@ -97,7 +97,7 @@ From the running Dev Container:
 2. Set `IDENTITY_AUTH_HEADER` to an Authorization header containing a valid identity JWT, send it to the credential endpoint, and confirm HTTP 200 with `mumbleUsername` and `mumblePassword`:
 
    ```bash
-   curl -i -X POST https://local.flexpair.app/api/credentials \
+   curl -i -X POST https://local.flexpair.app:8443/api/credentials \
     -H "$IDENTITY_AUTH_HEADER"
    ```
 

@@ -323,14 +323,18 @@ describe('useConnectionLogic', () => {
       });
     });
 
-    it('should alert when auth is not provided', async () => {
+    it('should show the error dialog when auth is not provided', async () => {
       const logicNoAuth = useConnectionLogic({});
       
       await logicNoAuth.connect({ host: 'host', port: 64738, username: 'user', password: 'pass' });
       
-      expect(globalThis.alert).toHaveBeenCalledWith(
-        'Authentication system not initialized. Please refresh the page.'
-      );
+      expect(mockDialogStore.showErrorDialog).toHaveBeenCalledWith({
+        type: 'generic',
+        reason: 'Authentication system not initialized. Please refresh the page.',
+      });
+      expect(globalThis.alert).not.toHaveBeenCalled();
+      expect(mockFetchCredentials).not.toHaveBeenCalled();
+      expect(mockConnectionStore.connect).not.toHaveBeenCalled();
     });
 
     it('should show a non-blocking notice when user is not authenticated', async () => {

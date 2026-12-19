@@ -67,7 +67,7 @@ The Playwright spec is `tests/playwright/loopback-frequency.spec.js`. It uses a 
 For a local two-client check:
 
 1. Start the Compose services and build the application.
-2. Open <https://local.flexpair.app> in two browser contexts.
+2. Open <https://local.flexpair.app:8443> in two browser contexts.
 3. Connect both clients to the same Mumble server.
 4. Send voice from one client and inspect reception and playback in the other.
 5. Compare the browser audio state and worker logs if playback is missing.
@@ -81,7 +81,7 @@ tail -f /tmp/entrypoint.log
 tail -f /tmp/auth-server.log
 ```
 
-The entrypoint serves static files on port `8081` when `SKIP_TUNNEL=1`; the normal path starts websockify on `8081` and the authentication service on `8082`. nginx exposes the browser-facing TLS endpoint on `443`.
+The entrypoint serves static files on port `8081` when `SKIP_TUNNEL=1`; the normal path starts websockify on `8081` and the authentication service on `8082`. nginx exposes the browser-facing TLS endpoint on host port `8443` and still listens on `443` inside the Compose network.
 
 ## Common failures
 

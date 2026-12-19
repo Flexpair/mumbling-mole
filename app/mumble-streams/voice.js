@@ -49,7 +49,7 @@ import { Transform } from 'node:stream';
  */
 class Encoder extends Transform {
   constructor(dest) {
-    if (dest != 'server' && dest != 'client') {
+    if (dest !== 'server' && dest !== 'client') {
       throw new TypeError('dest has to be either "server" or "client"');
     }
 
@@ -77,7 +77,7 @@ class Encoder extends Transform {
     const endBit = chunk.end ? 0x2000 : 0;
     let voiceData;
     
-    if (chunk.frames.length == 0) {
+    if (chunk.frames.length === 0) {
       voiceData = toVarint(endBit).value;
     } else {
       const frameSize = toVarint(chunk.frames[0].length | endBit);
@@ -88,7 +88,7 @@ class Encoder extends Transform {
   }
 
   _encodeVoiceData(chunk, callback) {
-    if (chunk.codec == 'Opus') {
+    if (chunk.codec === 'Opus') {
       return this._encodeOpusFrames(chunk, callback);
     } else {
       return callback(new TypeError('Unknown codec: ' + chunk.codec));
@@ -102,7 +102,7 @@ class Encoder extends Transform {
     
     offset += buffer.writeUInt8(codecId << 5 | chunk.mode, offset);
     
-    if (this._dest == 'client') {
+    if (this._dest === 'client') {
       offset += toVarint(chunk.source).value.copy(buffer, offset);
     }
     
@@ -311,7 +311,7 @@ function toVarint(i) {
  * @returns {number} Decoded integer
  */
 function fromVarint(b) {
-    if (b.length == 0) return null;
+    if (b.length === 0) return null;
     let length = 1;
     let i, v = b[0];
     if ((v & 0x80) === 0x00) {

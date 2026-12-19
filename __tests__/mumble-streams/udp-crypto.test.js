@@ -200,11 +200,22 @@ describe('UdpCrypt', () => {
     });
 
     it('should handle underflow with borrow', () => {
-      // When [0] is 0, it becomes 255, and continues to check further bytes
-      crypt.setDecryptIV(Buffer.from([0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0]));
+      // When [0] is 0, it becomes 255 and the next non-zero byte is decremented
+      crypt.setDecryptIV(Buffer.from([0, 5, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0]));
       crypt._decrementIV();
-      // After underflow, first byte becomes 255
-      expect(crypt.getDecryptIV()[0]).toBe(255);
+      expect(crypt.getDecryptIV()).toEqual(Buffer.from([255, 4, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0]));
+    });
+
+    it('should wrap every byte when the IV is zero', () => {
+      crypt.setDecryptIV(Buffer.alloc(BLOCK_SIZE));
+      crypt._decrementIV();
+      expect(crypt.getDecryptIV()).toEqual(Buffer.alloc(BLOCK_SIZE, 255));
+    });
+
+    it('should not borrow when the first byte is non-zero', () => {
+      crypt.setDecryptIV(Buffer.from([5, 0, 9, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0]));
+      crypt._decrementIV();
+      expect(crypt.getDecryptIV()).toEqual(Buffer.from([4, 0, 9, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0]));
     });
   });
 
