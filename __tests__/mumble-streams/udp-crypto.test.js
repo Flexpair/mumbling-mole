@@ -5,7 +5,7 @@
  */
 import crypto from 'node:crypto';
 import { describe, it, expect, beforeEach } from '@jest/globals';
-import UdpCrypt, { BLOCK_SIZE } from '../../app/mumble-streams/udp-crypto.js';
+import UdpCrypt, { BLOCK_SIZE, ocbEncrypt, ocbDecrypt } from '../../app/mumble-streams/udp-crypto.js';
 
 describe('UdpCrypt', () => {
   let crypt;
@@ -580,6 +580,32 @@ describe('UdpCrypt OCB2 XEX* countermeasures (https://eprint.iacr.org/2019/311)'
       const plainText = Buffer.alloc(length, 0x5a);
       expect(receiver.decrypt(sender.encrypt(plainText))).toEqual(plainText);
     }
+  });
+});
+
+describe('ocbDecrypt()', () => {
+  // OCB2 round-trips over any block permutation, so inverse byte rotations stand in
+  // for AES. They differ from each other, so swapped callbacks fail the round trip.
+  const rotateLeft = (block) => Buffer.concat([block.subarray(1), block.subarray(0, 1)]);
+  const rotateRight = (block) => Buffer.concat([block.subarray(-1), block.subarray(0, -1)]);
+
+  it('decrypts into plainText from named arguments and returns the encryption tag', () => {
+    const nonce = Buffer.from('00112233445566778899aabbccddeeff', 'hex');
+    const message = Buffer.from(Array.from({ length: 40 }, (_, i) => i));
+    const cipherText = Buffer.alloc(message.length);
+    const tag = ocbEncrypt(message, cipherText, nonce, rotateLeft);
+    const plainText = Buffer.alloc(message.length);
+
+    const decryptedTag = ocbDecrypt({
+      cipherText,
+      plainText,
+      nonce,
+      aesEncrypt: rotateLeft,
+      aesDecrypt: rotateRight
+    });
+
+    expect(decryptedTag).toEqual(tag);
+    expect(plainText).toEqual(message);
   });
 });
 
