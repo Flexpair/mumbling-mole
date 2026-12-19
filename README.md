@@ -36,6 +36,8 @@ npm run build:dev
 
 The local browser entry point is <https://local.flexpair.app:8443>. Inside the Compose network, the development reverse proxy listens for HTTPS on port `443` and redirects HTTP on port `80` to HTTPS; the application service listens on port `8081` and the authentication service on port `8082`. Only HTTPS is published to the host, on the unprivileged port `8443`, so a browser outside the dev container uses <https://local.flexpair.app:8443>.
 
+Existing dev containers must update `AUTH_ALLOWED_ORIGINS` in `.devcontainer/.env` to include `https://local.flexpair.app:8443` alongside any existing origins (retain `https://local.flexpair.app` for in-container access). Then rebuild the dev container so the auth service receives the updated setting; otherwise browser login and credential requests from port `8443` will fail.
+
 ## Build modes and npm scripts
 
 The build is performed by esbuild. `build-esbuild.mjs` resolves the mode from `BUILD_MODE`, then `NODE_ENV`, and otherwise uses `production`.
