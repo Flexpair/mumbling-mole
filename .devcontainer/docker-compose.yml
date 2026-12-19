@@ -60,7 +60,7 @@ services:
       - GUAC_WATCHER_PASSWORD=${GUAC_WATCHER_PASSWORD:?Set GUAC_WATCHER_PASSWORD in .devcontainer/.env}
       - AUTH_PROVIDER=${AUTH_PROVIDER:-netlify}
       - NETLIFY_IDENTITY_URL=${NETLIFY_IDENTITY_URL:-https://welcome.flexpair.com/identity-proxy}
-      - AUTH_ALLOWED_ORIGINS=${AUTH_ALLOWED_ORIGINS:-https://local.flexpair.app}
+      - AUTH_ALLOWED_ORIGINS=${AUTH_ALLOWED_ORIGINS:-https://local.flexpair.app:443,https://local.flexpair.app:8443}
       - TRUSTED_PROXIES=${TRUSTED_PROXIES:-172.18.0.7/32}
       - SKIP_PREPARE=1
 
@@ -75,9 +75,10 @@ services:
       - ./nginx/conf.d/default.conf:/etc/nginx/conf.d/default.conf:ro
       - ./nginx/conf.d/options-ssl-nginx.conf:/etc/nginx/conf.d/options-ssl-nginx.conf:ro
       - ./letsencrypt:/etc/letsencrypt:ro
+    # Unprivileged host port only. The HTTP listener stays on guacamole_net
+    # because its redirect targets port 443, which is not published here.
     ports:
-      - "443:443"
-      - "80:80"
+      - "8443:443"
     depends_on:
       - guacamole
       - mumble
