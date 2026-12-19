@@ -33,7 +33,7 @@ const getBaseURL = () => {
   // Default: Use the nginx reverse proxy for the full TLS path.
   // Override with PLAYWRIGHT_BASE_URL when you intentionally want a
   // different target (for example, a forwarded Codespaces URL).
-  return 'https://local.flexpair.app';
+  return 'https://local.flexpair.app:8443';
 };
 
 export default defineConfig({

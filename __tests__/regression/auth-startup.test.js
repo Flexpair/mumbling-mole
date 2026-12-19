@@ -47,9 +47,9 @@ it('mounts while authentication is pending and logs an unexpected rejection', as
   globalThis.mumbleWebConfig = { settings: {}, defaults: {} };
   dialogStore.connectDialog = { address: '', port: '' };
   auth.init.mockReturnValue(initialization.promise);
-  auth.getCurrentUser.mockResolvedValue({
-    get user_metadata() { throw failure; },
-  });
+  auth.getCurrentUser.mockResolvedValue(Object.defineProperty({}, 'user_metadata', {
+    get: () => { throw failure; },
+  }));
 
   try {
     await import('../../app/index.js');
