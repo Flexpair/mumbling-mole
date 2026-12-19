@@ -5,9 +5,9 @@ describe('MumbleProto Coverage', () => {
   
   // Helper to verify round-trip encoding/decoding
   const verifyRoundTrip = (messageType, payload) => {
-    const message = MessageType.create(payload);
-    const buffer = MessageType.encode(message).finish();
-    const decoded = MessageType.decode(buffer);
+    const message = messageType.create(payload);
+    const buffer = messageType.encode(message).finish();
+    const decoded = messageType.decode(buffer);
     
     // Verify all payload fields are present in decoded message
     for (const key of Object.keys(payload)) {
