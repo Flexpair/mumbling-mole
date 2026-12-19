@@ -66,7 +66,7 @@ export function buildGuacamoleSource(username, password) {
  * @param {Object} uiStore
  * @returns {boolean}
  */
-export function startGuacamoleFrame(guac_login, password, uiStore) {
+export function startGuacamoleFrame(guacLogin, password, uiStore) {
   if (!uiStore.guacamoleFrame) {
     console.warn('[Guacamole] Frame is not registered');
     return false;
