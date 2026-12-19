@@ -92,7 +92,7 @@ class UdpCrypt {
     } else if (ivbyte < this._decryptIV[0]) {
       this._decryptIV[0] = ivbyte;
       for (let i = 1; i < BLOCK_SIZE; i++) {
-        if (++this._decryptIV[i] == 256) {
+        if (++this._decryptIV[i] === 256) {
           this._decryptIV[i] = 0;
         } else {
           break;
