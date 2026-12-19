@@ -60,7 +60,7 @@ services:
       - GUAC_WATCHER_PASSWORD=${GUAC_WATCHER_PASSWORD:?Set GUAC_WATCHER_PASSWORD in .devcontainer/.env}
       - AUTH_PROVIDER=${AUTH_PROVIDER:-netlify}
       - NETLIFY_IDENTITY_URL=${NETLIFY_IDENTITY_URL:-https://welcome.flexpair.com/identity-proxy}
-      - AUTH_ALLOWED_ORIGINS=${AUTH_ALLOWED_ORIGINS:-https://local.flexpair.app,https://local.flexpair.app:8443}
+      - AUTH_ALLOWED_ORIGINS=${AUTH_ALLOWED_ORIGINS:-https://local.flexpair.app:443,https://local.flexpair.app:8443}
       - TRUSTED_PROXIES=${TRUSTED_PROXIES:-172.18.0.7/32}
       - SKIP_PREPARE=1
 

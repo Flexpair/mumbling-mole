@@ -49,7 +49,7 @@ import { Transform } from 'node:stream';
  */
 class Encoder extends Transform {
   constructor(dest) {
-    if (dest != 'server' && dest != 'client') {
+    if (dest !== 'server' && dest !== 'client') {
       throw new TypeError('dest has to be either "server" or "client"');
     }
 
@@ -311,7 +311,7 @@ function toVarint(i) {
  * @returns {number} Decoded integer
  */
 function fromVarint(b) {
-    if (b.length == 0) return null;
+    if (b.length === 0) return null;
     let length = 1;
     let i, v = b[0];
     if ((v & 0x80) === 0x00) {
