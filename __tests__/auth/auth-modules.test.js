@@ -177,6 +177,15 @@ describe('AuthFactory', () => {
       expect(auth).toBeDefined();
     });
 
+    test('falls back to netlify without console output when no config is available', () => {
+      delete globalThis.mumbleWebConfig;
+
+      const auth = AuthFactory.create();
+
+      expect(auth.constructor.name).toBe('NetlifyIdentityAdapter');
+      expect(console.warn).not.toHaveBeenCalled();
+    });
+
     test('reads from window.mumbleWebConfig if available', () => {
       globalThis.mumbleWebConfig = {
         auth: { provider: 'netlify' }

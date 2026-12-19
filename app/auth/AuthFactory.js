@@ -33,16 +33,7 @@ export function getSupportedProviders() {
  * @returns {AuthProvider}
  */
 export function createAuthProvider(config = null) {
-  // Load config from global config if not provided
-  let authConfig = config;
-  if (!authConfig) {
-    // Try to read config from global object
-    authConfig = globalThis.mumbleWebConfig?.auth;
-    if (!authConfig) {
-      console.warn('Could not find global auth config, using default (netlify)');
-      authConfig = { provider: 'netlify' };
-    }
-  }
+  const authConfig = config || globalThis.mumbleWebConfig?.auth || { provider: 'netlify' };
 
   const provider = authConfig.provider || 'netlify';
 
