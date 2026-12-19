@@ -4,10 +4,10 @@ import $protobuf from "protobufjs/minimal.js";
 describe('MumbleProto Coverage', () => {
   
   // Helper to verify round-trip encoding/decoding
-  const verifyRoundTrip = (MessageType, payload) => {
-    const message = MessageType.create(payload);
-    const buffer = MessageType.encode(message).finish();
-    const decoded = MessageType.decode(buffer);
+  const verifyRoundTrip = (messageType, payload) => {
+    const message = messageType.create(payload);
+    const buffer = messageType.encode(message).finish();
+    const decoded = messageType.decode(buffer);
     
     // Verify all payload fields are present in decoded message
     for (const key of Object.keys(payload)) {
@@ -18,9 +18,9 @@ describe('MumbleProto Coverage', () => {
   };
 
   // Helper to verify required fields throw error on decode
-  const verifyDecodeThrowsOnMissingField = (MessageType, buffer = Buffer.alloc(0)) => {
+  const verifyDecodeThrowsOnMissingField = (messageType, buffer = Buffer.alloc(0)) => {
     expect(() => {
-      MessageType.decode(buffer);
+      messageType.decode(buffer);
     }).toThrow();
   };
 
