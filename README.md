@@ -34,7 +34,9 @@ npm run build:dev
 ./start-dev-server.sh
 ```
 
-The local browser entry point is <https://local.flexpair.app>. The development reverse proxy exposes HTTPS on port `443` and HTTP on port `80`; the application service listens on port `8081` and the authentication service on port `8082` inside the Compose network.
+The local browser entry point is <https://local.flexpair.app:8443>. Inside the Compose network, the development reverse proxy listens for HTTPS on port `443` and redirects HTTP on port `80` to HTTPS; the application service listens on port `8081` and the authentication service on port `8082`. Only HTTPS is published to the host, on the unprivileged port `8443`, so a browser outside the dev container uses <https://local.flexpair.app:8443>.
+
+Existing dev containers must update `AUTH_ALLOWED_ORIGINS` in `.devcontainer/.env` to include `https://local.flexpair.app:8443` alongside any existing origins (retain `https://local.flexpair.app` for in-container access). Then rebuild the dev container so the auth service receives the updated setting; otherwise browser login and credential requests from port `8443` will fail.
 
 ## Build modes and npm scripts
 
@@ -85,7 +87,7 @@ Browser
   Mumble server (murmur:64738)
 ```
 
-The browser does not connect to Mumble with WebRTC. The client sends and receives Mumble traffic through the WebSocket tunnel. The normal local path is `https://local.flexpair.app` → nginx → the application service on `8081` → websockify → the Mumble server.
+The browser does not connect to Mumble with WebRTC. The client sends and receives Mumble traffic through the WebSocket tunnel. The normal local path is `https://local.flexpair.app:8443` → nginx → the application service on `8081` → websockify → the Mumble server.
 
 The WebSocket tunnel validates the logged-in identity token before forwarding traffic to Mumble and rate-limits tunnel handshakes by client IP and authenticated user. Reverse proxies in front of websockify must overwrite or securely forward `X-Forwarded-For` on the `/murmur` route so the IP limit is applied to the actual client.
 
@@ -127,7 +129,9 @@ docker build --target prod -t mumbling-mole:prod \
   --build-arg GIT_COMMIT="$(git rev-parse HEAD)" .
 ```
 
-The Dev Container uses [.devcontainer/docker-compose.yml](.devcontainer/docker-compose.yml). It starts the development service together with Murmur, nginx, and the Guacamole services, installs dependencies and Chromium during creation, and forwards port `443`. The Compose file requires local Mumble, Murmur ICE, and Guacamole secrets; keep their values outside the repository.
+The Dev Container uses [.devcontainer/docker-compose.yml](.devcontainer/docker-compose.yml). It starts the development service together with Murmur, nginx, and the Guacamole services, installs dependencies and Chromium during creation, and forwards port `8443`. The Compose file requires local Mumble, Murmur ICE, and Guacamole secrets; keep their values outside the repository.
+
+When upgrading an existing Dev Container, add `https://local.flexpair.app:8443` to the comma-separated `AUTH_ALLOWED_ORIGINS` value in `.devcontainer/.env`, preserving any existing origins. For the standard local setup, use `AUTH_ALLOWED_ORIGINS=https://local.flexpair.app,https://local.flexpair.app:8443`. Rebuild the Dev Container to apply the updated environment.
 
 Default production startup runs the WebSocket tunnel and authentication service through [docker-entrypoint.sh](docker-entrypoint.sh). Murmur must have its ICE interface enabled on a private network, and the auth service must be registered as its external authenticator. Configure these runtime settings:
 
