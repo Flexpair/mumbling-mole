@@ -126,5 +126,5 @@ const {
   trackFillStyle,
   grossBadgeStyle,
   netBadgeStyle
-} = useSlider(maxAllowedBandwidth, grossBandwidth, overheadBandwidth, minGrossBandwidth, sliderTrack);
+} = useSlider({ maxAllowedBandwidth, grossBandwidth, overheadBandwidth, minGrossBandwidth, sliderTrack });
 </script>

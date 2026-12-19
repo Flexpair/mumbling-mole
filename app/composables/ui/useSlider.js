@@ -1,6 +1,6 @@
 import { ref, computed, onUnmounted } from 'vue';
 
-export function useSlider(maxAllowedBandwidth, grossBandwidth, overheadBandwidth, minGrossBandwidth, sliderTrack) {
+export function useSlider({ maxAllowedBandwidth, grossBandwidth, overheadBandwidth, minGrossBandwidth, sliderTrack }) {
   const isDragging = ref(false);
 
   const onDragStart = (event) => {
