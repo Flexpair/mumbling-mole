@@ -77,7 +77,7 @@ class Encoder extends Transform {
     const endBit = chunk.end ? 0x2000 : 0;
     let voiceData;
     
-    if (chunk.frames.length == 0) {
+    if (chunk.frames.length === 0) {
       voiceData = toVarint(endBit).value;
     } else {
       const frameSize = toVarint(chunk.frames[0].length | endBit);
@@ -88,7 +88,7 @@ class Encoder extends Transform {
   }
 
   _encodeVoiceData(chunk, callback) {
-    if (chunk.codec == 'Opus') {
+    if (chunk.codec === 'Opus') {
       return this._encodeOpusFrames(chunk, callback);
     } else {
       return callback(new TypeError('Unknown codec: ' + chunk.codec));
