@@ -26,7 +26,7 @@ class UdpCrypt {
   }
 
   setKey(key) {
-    if (key.length != BLOCK_SIZE) {
+    if (key.length !== BLOCK_SIZE) {
       throw new Error('key must be exactly ' + BLOCK_SIZE + ' bytes');
     }
     this._key = key;
@@ -40,7 +40,7 @@ class UdpCrypt {
   }
 
   setEncryptIV(encryptIV) {
-    if (encryptIV.length != BLOCK_SIZE) {
+    if (encryptIV.length !== BLOCK_SIZE) {
       throw new Error('encryptIV must be exactly ' + BLOCK_SIZE + ' bytes');
     }
     this._encryptIV = encryptIV;
