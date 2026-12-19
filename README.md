@@ -34,7 +34,7 @@ npm run build:dev
 ./start-dev-server.sh
 ```
 
-The local browser entry point is <https://local.flexpair.app:8443> from outside the Dev Container. The development reverse proxy publishes HTTPS to the host only on the unprivileged port `8443`; inside the Compose network it listens on port `443` (HTTPS) and port `80` (redirect to HTTPS), the application service on port `8081`, and the authentication service on port `8082`. Inside the Dev Container, `local.flexpair.app` resolves directly to the reverse proxy, so the in-container and Playwright URL remains <https://local.flexpair.app>.
+The local browser entry point is <https://local.flexpair.app:8443> from outside the Dev Container. The development reverse proxy publishes HTTPS to the host only on the unprivileged port `8443`; inside the Compose network it listens on port `443` (HTTPS) and port `80` (redirect to HTTPS), the application service on port `8081`, and the authentication service on port `8082`. Inside the Dev Container, `local.flexpair.app` resolves directly to the reverse proxy on port 443, so the browser there can use <https://local.flexpair.app>. `start-dev-server.sh` and Playwright default to the host-published port and use <https://local.flexpair.app:8443>.
 
 For existing dev containers, ensure `AUTH_ALLOWED_ORIGINS` in `.devcontainer/.env` includes both `https://local.flexpair.app:443` and `https://local.flexpair.app:8443`, alongside any other required origins. Rebuild the dev container for the auth service to receive the updated setting; otherwise browser login and credential requests from the host-published port may fail.
 
