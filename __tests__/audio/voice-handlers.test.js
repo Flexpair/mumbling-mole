@@ -239,7 +239,7 @@ describe('voice.js - VoiceHandler classes', () => {
       handler.on('stopped_talking', done);
 
       const audioData = Buffer.from([1, 2, 3, 4]);
-      const finalCallback = () => {};
+      const finalCallback = () => {/* empty */};
       
       handler._write(audioData, null, (err) => {
         expect(err).toBeUndefined();

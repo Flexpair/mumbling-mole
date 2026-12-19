@@ -48,7 +48,7 @@ rather than duplicating them elsewhere.
 
 ```bash
 # Development
-./start-dev-server.sh          # Build + serve at https://local.flexpair.app
+./start-dev-server.sh          # Build + serve at https://local.flexpair.app:8443
 npm run build:local            # Build + restart server (USE THIS!)
 
 # Testing  

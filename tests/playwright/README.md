@@ -27,7 +27,7 @@ The headed command needs a browser display. The debug command starts Playwright'
 The default base URL is:
 
 ```text
-https://local.flexpair.app
+https://local.flexpair.app:8443
 ```
 
 Override it deliberately with `PLAYWRIGHT_BASE_URL`. The config loads `.env.test` for the local test account; keep that file untracked and never place passwords, tokens, or other credential values in this document or in committed test fixtures.
@@ -37,12 +37,12 @@ The browser context:
 - grants microphone permission;
 - uses Chromium's fake microphone and fake media UI;
 - disables the user-gesture requirement for audio playback;
-- maps `local.flexpair.app` to the nginx Compose address;
+- maps `local.flexpair.app` to the nginx Compose address on port `8443`;
 - runs one worker and serializes audio tests;
 - retries twice in CI and forbids `test.only` in CI;
 - retains traces on failure and captures screenshots/videos for diagnosis.
 
-The application is normally reached through nginx on HTTPS port `443`. The application/websockify service listens on `8081`, the authentication service on `8082`, and the Compose Murmur server is reachable as `murmur:64738`.
+The application is normally reached through nginx on HTTPS port `8443` from the host; inside the Dev Container, nginx also listens on `443`. The application/websockify service listens on `8081`, the authentication service on `8082`, and the Compose Murmur server is reachable as `murmur:64738`.
 
 ## Test coverage
 
@@ -82,7 +82,7 @@ tail -f /tmp/entrypoint.log
 tail -f /tmp/auth-server.log
 ```
 
-The local application URL is `https://local.flexpair.app`. Do not expose the local password variables or test credentials while diagnosing a failure.
+The local application URL is `https://local.flexpair.app:8443`. Do not expose the local password variables or test credentials while diagnosing a failure.
 
 ## Reports and debugging
 
