@@ -245,7 +245,7 @@ class WorkerBasedMumbleClient extends EventEmitter {
 
     // Dummy client used for bandwidth calculations
     this._dummyClient = new MumbleClient({ username: "dummy" });
-    this.getMaxBitrate = function (...args) {
+    this.getMaxBitrate = function getMaxBitrate(...args) {
       return this._dummyClient.getMaxBitrate(...args);
     };
     this.getActualBitrate = function (...args) {
