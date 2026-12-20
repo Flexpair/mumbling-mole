@@ -3,6 +3,7 @@ import keyboardjs from "keyboardjs";
 import DropStream from "../utils/drop-stream.js";
 import audioContextManager, { ensureAudioContext } from "./audio-context-manager";
 import { debugLog } from "../utils/debug-utils.js";
+import { logger } from "../utils/logger.js";
 
 // Helper to get settings value - works with both old ref-style ({value: x}) and new Pinia store (direct access)
 const getSettingsValue = (settings, key, defaultValue) => {
@@ -96,7 +97,7 @@ export class ContinuousVoiceHandler extends VoiceHandler {
         // stream.write is async - errors handled by callback, not try-catch
         stream.write(data, callback);
       } catch (err) {
-        console.error("[VOICE-HANDLER] Error getting outbound stream:", err);
+        logger.error("[VOICE-HANDLER] Error getting outbound stream:", err);
         callback(err);
       }
     }
@@ -128,7 +129,7 @@ export class PushToTalkVoiceHandler extends VoiceHandler {
         // stream.write is async - errors handled by callback, not try-catch
         stream.write(data, callback);
       } catch (err) {
-        console.error("[VOICE-HANDLER] Error getting outbound stream:", err);
+        logger.error("[VOICE-HANDLER] Error getting outbound stream:", err);
         callback(err);
       }
     } else {
@@ -153,7 +154,7 @@ function gotDevices(deviceInfos) {
   // Handles being called several times to update labels. Preserve values.
   const audioInputSelect = getAudioInputSelect();
   if (!audioInputSelect) {
-    console.warn('[VOICE] audioSource select element not found in DOM');
+    logger.warn('[VOICE] audioSource select element not found in DOM');
     return;
   }
   const previousValue = audioInputSelect.value;
@@ -176,7 +177,7 @@ function gotDevices(deviceInfos) {
 }
 
 function handleError(error) {
-  console.error(
+  logger.error(
     "navigator.MediaDevices.getUserMedia error: ",
     error.message,
     error.name
@@ -213,8 +214,8 @@ export function getCurrentMixer() {
  */
 export function onAudioMixerReady(callback) {
   if (typeof callback !== 'function') {
-    console.error('[VOICE] onAudioMixerReady: callback must be a function');
-    return () => {};
+    logger.error('[VOICE] onAudioMixerReady: callback must be a function');
+    return () => {/* nothing to unsubscribe */};
   }
   
   // If mixer is already available, call immediately
@@ -222,9 +223,9 @@ export function onAudioMixerReady(callback) {
     try {
       callback(globalThis._audioMixer);
     } catch (err) {
-      console.error('[VOICE] Error in mixer ready callback:', err);
+      logger.error('[VOICE] Error in mixer ready callback:', err);
     }
-    return () => {};
+    return () => {/* nothing to unsubscribe */};
   } else {
     // Otherwise, queue for later
     audioMixerReadyCallbacks.push(callback);
@@ -240,7 +241,7 @@ function removeTrackEndedHandlers(capture) {
     try {
       track.removeEventListener('ended', handler);
     } catch (error_) {
-      console.warn('[VOICE] Error removing track listener:', error_);
+      logger.warn('[VOICE] Error removing track listener:', error_);
     }
   }
   capture.trackEndedHandlers.clear();
@@ -253,7 +254,7 @@ function stopCaptureTracks(capture) {
     try {
       track.stop();
     } catch (error_) {
-      console.warn('[VOICE] Error stopping microphone track:', error_);
+      logger.warn('[VOICE] Error stopping microphone track:', error_);
     }
   }
 }
@@ -270,7 +271,7 @@ function disconnectCaptureNodes(capture) {
     try {
       node.disconnect();
     } catch (error_) {
-      console.warn('[VOICE] Error disconnecting audio node:', label, error_);
+      logger.warn('[VOICE] Error disconnecting audio node:', label, error_);
     }
   }
 }
@@ -288,10 +289,10 @@ function releaseCurrentMixer(capture) {
   capture.suspended = true;
   try {
     Promise.resolve(audioContextManager.suspendAudioContext()).catch(error_ => {
-      console.warn('[VOICE] Error suspending AudioContext:', error_);
+      logger.warn('[VOICE] Error suspending AudioContext:', error_);
     });
   } catch (error_) {
-    console.warn('[VOICE] Error suspending AudioContext:', error_);
+    logger.warn('[VOICE] Error suspending AudioContext:', error_);
   }
 }
 
@@ -408,7 +409,7 @@ async function handleUserMediaSuccess({ userMedia, onData, onUserMediaError, onR
       try {
         callback(mixer);
       } catch (err) {
-        console.error('[VOICE] Error in mixer ready callback:', err);
+        logger.error('[VOICE] Error in mixer ready callback:', err);
       }
     }
     audioMixerReadyCallbacks.length = 0;
@@ -423,7 +424,7 @@ async function handleUserMediaSuccess({ userMedia, onData, onUserMediaError, onR
   } catch (e) {
     cleanupVoiceCapture(capture);
     if (capture.cancelled) return;
-    console.error("AudioWorklet init failed:", e);
+    logger.error("AudioWorklet init failed:", e);
     onUserMediaError(e);
   }
 }

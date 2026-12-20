@@ -182,6 +182,11 @@ async onClick() {
 }
 ```
 
+### Logging (Datadog `no-console`)
+- App code logs through `logger` from `app/utils/logger.js` (or `debugLog` for `?debug-audio` output), never `console.*` directly.
+- AudioWorklet processors cannot import it: post a message to the main thread and log there (see `playback-buffer-processor.js` → `buffer-queue-node.js`).
+- Node scripts and Playwright specs write to `process.stdout` / `process.stderr`; Jest tests should assert instead of printing.
+
 ## 📁 Vendored Code
 - `app/mumble-client/` and `app/mumble-streams/` – Forked Mumble protocol (active development)
 - `upstream/` – Original unmodified upstream (ISC license compliance)

@@ -28,7 +28,7 @@ jest.unstable_mockModule('vue', () => {
         listeners.set(source, []);
       }
       listeners.get(source).push(cb);
-      return () => {};
+      return () => {/* empty */};
     },
     reactive: (o) => {
       // Simple proxy to handle ref unwrapping for Pinia
@@ -50,10 +50,10 @@ jest.unstable_mockModule('vue', () => {
     },
     markRaw: (o) => o,
     computed: () => ({ value: 0 }),
-    nextTick: async () => {},
-    effectScope: () => ({ active: true, run: fn => fn(), stop: () => {} }),
+    nextTick: async () => {/* empty */},
+    effectScope: () => ({ active: true, run: fn => fn(), stop: () => {/* empty */} }),
     getCurrentScope: () => null,
-    onScopeDispose: () => {},
+    onScopeDispose: () => {/* empty */},
     toRaw: (o) => o,
     isRef: (r) => r?.__v_isRef === true,
     toRef: (o, k) => ({ get value() { return o[k]; }, set value(v) { o[k] = v; }, __v_isRef: true }),
@@ -62,8 +62,8 @@ jest.unstable_mockModule('vue', () => {
       for (const k in o) ret[k] = { get value() { return o[k]; }, set value(v) { o[k] = v; }, __v_isRef: true };
       return ret;
     },
-    inject: () => {},
-    provide: () => {},
+    inject: () => {/* empty */},
+    provide: () => {/* empty */},
     getCurrentInstance: () => null,
     hasInjectionContext: () => false,
     isReactive: () => false,
@@ -71,7 +71,7 @@ jest.unstable_mockModule('vue', () => {
     isShallow: (r) => r?.__v_isShallow === true,
     shallowRef: (v) => ({ value: v, __v_isRef: true, __v_isShallow: true }),
     unref: (r) => r?.__v_isRef ? r.value : r,
-    triggerRef: () => {},
+    triggerRef: () => {/* empty */},
     customRef: (factory) => {
       const { get, set } = factory(() => {}, () => {});
       return { get value() { return get(); }, set value(v) { set(v); }, __v_isRef: true };
@@ -126,7 +126,7 @@ jest.unstable_mockModule('../../app/utils/frequency-analyzer', () => ({
 }));
 
 jest.unstable_mockModule('../../app/utils/debug-utils', () => ({
-  debugLog: (...args) => console.log(...args)
+  debugLog: jest.fn()
 }));
 
 // Mock AudioStore

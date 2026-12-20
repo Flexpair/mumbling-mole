@@ -70,8 +70,8 @@ globalThis.AudioWorkletNode = class MockAudioWorkletNode {
       onmessage: null,
     };
   }
-  connect() {}
-  disconnect() {}
+  connect() {/* empty */}
+  disconnect() {/* empty */}
 };
 
 // Mock Web Worker
@@ -84,12 +84,12 @@ global.Worker = class Worker {
   postMessage(msg) {
     // No-op for tests unless mocked specifically
   }
-  terminate() {}
+  terminate() {/* empty */}
   addEventListener(type, listener) {
     if (type === 'message') this.onmessage = listener;
     if (type === 'error') this.onerror = listener;
   }
-  removeEventListener() {}
+  removeEventListener() {/* empty */}
 };
 
 // Mock localStorage (jsdom provides this, but ensure it's clean)

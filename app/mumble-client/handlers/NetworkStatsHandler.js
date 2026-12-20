@@ -1,3 +1,5 @@
+import { logger } from '../../utils/logger.js';
+
 export function handleServerSync(client, payload) {
   // This packet finishes the initialization phase
   const maxBandwidth = payload.maxBandwidth;
@@ -45,7 +47,7 @@ export function handleServerSync(client, payload) {
 
 export function handlePing(client, payload) {
   if (client._inFlightDataPings <= 0) {
-    console.warn('Got unexpected ping message:', payload);
+    logger.warn('Got unexpected ping message:', payload);
     return;
   }
   client._inFlightDataPings--;

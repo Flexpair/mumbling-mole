@@ -18,7 +18,7 @@ class TestProvider extends AuthProvider {
   async signup() { return {}; }
   async login() { return {}; }
   async logout() { return; }
-  on() { return () => {}; }
+  on() { return () => {/* empty */}; }
   off() { /* Intentionally blank for testing */ }
 }
 
@@ -45,7 +45,7 @@ class AuthenticatedTestProvider extends AuthProvider {
   async logout() {
     this._currentUser = null;
   }
-  on() { return () => {}; }
+  on() { return () => {/* empty */}; }
   off() { /* Intentionally empty for test provider */ }
 }
 

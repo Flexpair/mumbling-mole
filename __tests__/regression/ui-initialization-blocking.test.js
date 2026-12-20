@@ -146,7 +146,6 @@ describe('UI Freeze Regression (3.16.1)', () => {
     expect(authInitCompleted).toBe(false);
     
     // 🖱️ USER CLICKS ANYWHERE ON THE PAGE
-    console.log('   👆 User clicks on page...');
     userHasClicked = true;
     
     // Wait for init to complete
@@ -162,15 +161,6 @@ describe('UI Freeze Regression (3.16.1)', () => {
     
     const audioDelay = actualDelays.reduce((sum, delay) => sum + delay, 0);
     expect(audioDelay).toBe(1500);
-    
-    // Total delay is audio retry time + time until user clicked
-    console.log('🔴 BROKEN (3.16.1-3.16.4):');
-    console.log('   AudioContext resume() attempts:', resumeAttempts);
-    console.log('   AudioContext retry delays:', actualDelays, 'ms');
-    console.log('   Audio blocking time:', audioDelay, 'ms');
-    console.log('   Auth completed:', authInitCompleted);
-    console.log('   ko.applyBindings() called after:', koApplyBindingsCallTime, 'ms');
-    console.log('   ❌ UI was FROZEN until user clicked!');
   });
 
   /**
@@ -196,11 +186,6 @@ describe('UI Freeze Regression (3.16.1)', () => {
     // PROOF: ko.applyBindings() was called immediately (<10ms)
     expect(resumeAttempts).toBe(0); // No audio initialization during UI init
     expect(koApplyBindingsCallTime).toBeLessThan(10);
-    
-    console.log('✅ FIXED (3.16.5):');
-    console.log('   resume() attempts:', resumeAttempts);
-    console.log('   ko.applyBindings() called after:', koApplyBindingsCallTime, 'ms');
-    console.log('   ✅ UI appears INSTANTLY - no click needed!');
   });
 
   /**
@@ -220,9 +205,6 @@ describe('UI Freeze Regression (3.16.1)', () => {
     
     expect(delays).toEqual([100, 200, 400, 800]);
     expect(total).toBe(1500);
-    
-    console.log('⏱️  Exponential backoff delays (4 delays for 5 attempts):', delays);
-    console.log('   Total audio blocking time:', total, 'ms');
   });
 
   /**
@@ -258,10 +240,6 @@ describe('UI Freeze Regression (3.16.1)', () => {
     expect(vueMountIndex).toBeGreaterThan(0);
     expect(authInitIndex).toBeGreaterThan(0);
     // Auth is initialized in async IIFE, so it doesn't block Vue mounting
-    
-    console.log('✅ Verified: Vue migration complete, no blocking initialization');
-    console.log('✅ Vue app mounts synchronously at position:', vueMountIndex);
-    console.log('✅ Auth initializes async at position:', authInitIndex);
   });
 
   test('VERIFICATION: Guacamole frame is registered after App mounts', async () => {
@@ -363,7 +341,7 @@ describe('UI Freeze Regression (3.16.1)', () => {
     expect(authClose).toContain('const sessionGeneration = authSessionGeneration;');
     expect(authClose).toContain('if (sessionGeneration !== authSessionGeneration) return;');
     expect(authClose).toContain('auth.openAuth("login");');
-    expect(authClose).toContain("console.warn('[Auth] Failed to read session after closing authentication:'");
+    expect(authClose).toContain("logger.warn('[Auth] Failed to read session after closing authentication:'");
   });
 
   test('VERIFICATION: failed authentication keeps the Netlify modal in control', async () => {
@@ -571,7 +549,5 @@ describe('UI Freeze Regression (3.16.1)', () => {
     const indexContent = await fs.readFile(indexPath, 'utf-8');
     expect(indexContent).not.toContain('import AppState from');
     expect(indexContent).not.toContain('new AppState(');
-    
-    console.log('✅ Verified: AppState.js completely removed, direct Pinia usage only');
   });
 });

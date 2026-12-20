@@ -59,7 +59,7 @@ jest.unstable_mockModule('../app/utils/drop-stream.js', () => ({
 jest.unstable_mockModule('rtimer', () => ({
   default: jest.fn((callback) => {
     return {
-      set: jest.fn(function() { return this; }),
+      set: jest.fn(function set() { return this; }),
       clear: jest.fn()
     };
   })

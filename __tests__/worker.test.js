@@ -441,7 +441,7 @@ describe("worker.js", () => {
 
   describe("reject() function branches", () => {
     test("should handle structuredClone failure gracefully", async () => {
-      const uncloneable = { message: "Test error", name: "TestError", func: () => {} };
+      const uncloneable = { message: "Test error", name: "TestError", func: () => {/* empty */} };
       mumbleConnectMock.mockRejectedValueOnce(uncloneable);
       
       await connectClient(98, "wss://test-unclone");

@@ -36,7 +36,7 @@ export default function websocketStream(target, protocols, options) {
   }
 
   const stream = new Duplex({
-    read() {},
+    read() {/* socket.onmessage pushes incoming data */},
     write(chunk, encoding, callback) {
       if (socket.readyState !== WebSocket.OPEN) {
         const states = ['CONNECTING', 'OPEN', 'CLOSING', 'CLOSED'];

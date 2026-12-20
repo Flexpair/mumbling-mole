@@ -443,6 +443,24 @@ describe('BufferQueueNode - Stream Events', () => {
     await new Promise(resolve => setTimeout(resolve, 10));
     expect(closeListener).not.toHaveBeenCalled();
   });
+
+  test('logs the dropped packet count reported by the worklet', async () => {
+    const node = new BufferQueueNode({ audioContext: mockAudioContext });
+    await node.initialize();
+    const warnSpy = jest.spyOn(console, 'warn').mockImplementation(() => {});
+
+    try {
+      mockWorkletNode.port.onmessage({ data: { type: 'dropped', count: 200 } });
+
+      expect(warnSpy).toHaveBeenCalledWith(
+        '[PlaybackBuffer] Queue full - dropped',
+        200,
+        'packets. Consider network quality or increasing MAX_QUEUE_SIZE.'
+      );
+    } finally {
+      warnSpy.mockRestore();
+    }
+  });
 });
 
 describe('BufferQueueNode - _write() Method', () => {

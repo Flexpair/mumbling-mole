@@ -25,7 +25,7 @@ const mockWatch = (source, cb) => {
         watchers.set(source, []);
     }
     watchers.get(source).push(cb);
-    return () => {};
+    return () => {/* empty */};
 };
 
 const mockNextTick = () => Promise.resolve();
@@ -56,9 +56,9 @@ jest.unstable_mockModule('vue', () => ({
       });
     },
     computed: (fn) => ({ value: fn() }),
-    effectScope: () => ({ active: true, run: fn => fn(), stop: () => {} }),
+    effectScope: () => ({ active: true, run: fn => fn(), stop: () => {/* empty */} }),
     getCurrentScope: () => null,
-    onScopeDispose: () => {},
+    onScopeDispose: () => {/* empty */},
     toRaw: (o) => o,
     isRef: (r) => r?.__v_isRef === true,
     toRef: (o, k) => ({ get value() { return o[k]; }, set value(v) { o[k] = v; }, __v_isRef: true }),
@@ -67,8 +67,8 @@ jest.unstable_mockModule('vue', () => ({
       for (const k in o) ret[k] = { get value() { return o[k]; }, set value(v) { o[k] = v; }, __v_isRef: true };
       return ret;
     },
-    inject: () => {},
-    provide: () => {},
+    inject: () => {/* empty */},
+    provide: () => {/* empty */},
     getCurrentInstance: () => null,
     hasInjectionContext: () => false,
     isReactive: () => false,
@@ -76,12 +76,12 @@ jest.unstable_mockModule('vue', () => ({
     isShallow: (r) => r?.__v_isShallow === true,
     shallowRef: (v) => ({ value: v, __v_isRef: true, __v_isShallow: true }),
     unref: (r) => r?.__v_isRef ? r.value : r,
-    triggerRef: () => {},
+    triggerRef: () => {/* empty */},
     customRef: (factory) => {
       const { get, set } = factory(() => {}, () => {});
       return { get value() { return get(); }, set value(v) { set(v); }, __v_isRef: true };
     },
-    onWatcherCleanup: () => {},
+    onWatcherCleanup: () => {/* empty */},
 }));
 
 // Import Vue (mocked)

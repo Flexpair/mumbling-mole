@@ -10,6 +10,8 @@
  *   pinia.use(createPiniaDebugPlugin());
  */
 
+import { logger } from '../utils/logger.js';
+
 /**
  * Creates a Pinia plugin that logs store actions for debugging
  * Only active when globalThis.MUMBLE_DEBUG_AUDIO is true
@@ -25,16 +27,16 @@ export function createPiniaDebugPlugin() {
     // Action data may contain credentials, so log metadata only.
     store.$onAction(({ name, after, onError }) => {
       const startTime = performance.now();
-      console.log('[PINIA:%s] → %s', storeId, name);
+      logger.log('[PINIA:%s] → %s', storeId, name);
       
       after(() => {
         const duration = (performance.now() - startTime).toFixed(1);
-        console.log('[PINIA:%s] ✓ %s (%sms)', storeId, name, duration);
+        logger.log('[PINIA:%s] ✓ %s (%sms)', storeId, name, duration);
       });
       
       onError(() => {
         const duration = (performance.now() - startTime).toFixed(1);
-        console.error('[PINIA:%s] ✗ %s failed (%sms)', storeId, name, duration);
+        logger.error('[PINIA:%s] ✗ %s failed (%sms)', storeId, name, duration);
       });
     });
   };

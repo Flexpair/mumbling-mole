@@ -4,6 +4,7 @@ import audioContextManager, { ensureAudioContext } from '../audio/audio-context-
 import { getCurrentMixer } from '../audio/voice';
 import { debugLog } from '../utils/debug-utils';
 import { createCachedInitWithCheck } from '../utils/promise-cache-utils';
+import { logger } from '../utils/logger.js';
 
 export const useAudioStore = defineStore('audio', () => {
   // Audio context (reactive ref)
@@ -91,7 +92,7 @@ export const useAudioStore = defineStore('audio', () => {
         audioContext.value = ctx;
 
       } catch (error) {
-        console.error('Failed to initialize AudioContext:', error);
+        logger.error('Failed to initialize AudioContext:', error);
         throw error;
       }
       
@@ -231,7 +232,7 @@ export const useAudioStore = defineStore('audio', () => {
         beeperReady.value = true;
         return _persistentBeeper;
     } catch (err) {
-      console.error('[BEEP] Failed to initialize persistent beeper:', err);
+      logger.error('[BEEP] Failed to initialize persistent beeper:', err);
       beeperReady.value = false;
       return null;
     }
@@ -298,7 +299,7 @@ export const useAudioStore = defineStore('audio', () => {
       
       debugLog('[BEEP]', 'DUAL beep activated');
     } catch (err) {
-      console.error('[BEEP] Error starting beep:', err);
+      logger.error('[BEEP] Error starting beep:', err);
     }
   }
 
@@ -339,7 +340,7 @@ export const useAudioStore = defineStore('audio', () => {
       
       debugLog('[BEEP]', `Dual fadeout complete with final silence at ${currentTime + totalFadeTime}`);
     } catch (err) {
-      console.error('[BEEP] Error stopping beep:', err);
+      logger.error('[BEEP] Error stopping beep:', err);
     }
   }
 

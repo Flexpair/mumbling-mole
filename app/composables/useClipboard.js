@@ -12,6 +12,7 @@
  */
 
 import { ref } from 'vue';
+import { logger } from '../utils/logger.js';
 
 export function useClipboard({ timeout = 2000 } = {}) {
   const copied = ref(false);
@@ -39,7 +40,7 @@ export function useClipboard({ timeout = 2000 } = {}) {
     } catch (err) {
       error.value = err.message || 'Failed to copy';
       copied.value = false;
-      console.error('[useClipboard] Copy failed:', err);
+      logger.error('[useClipboard] Copy failed:', err);
       return false;
     }
   };

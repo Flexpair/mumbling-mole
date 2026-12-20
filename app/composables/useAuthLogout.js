@@ -1,5 +1,6 @@
 import { clearCredentials } from '../auth/credentials-service.js';
 import { invalidateConnectionAttempt } from './connectionAttempt.js';
+import { logger } from '../utils/logger.js';
 
 const LOGOUT_TIMEOUT_MS = 1500;
 let suppressNextProviderLogout = false;
@@ -42,13 +43,13 @@ export async function logoutSession(dependencies, reload = () => globalThis.loca
       }),
     ]);
   } catch (error) {
-    console.error('[Auth] Logout failed:', error);
+    logger.error('[Auth] Logout failed:', error);
   } finally {
     clearTimeout(timeoutId);
     try {
       dependencies.auth.clearSession?.();
     } catch (error) {
-      console.error('[Auth] Could not clear local session:', error);
+      logger.error('[Auth] Could not clear local session:', error);
     }
   }
 
@@ -83,7 +84,7 @@ export async function logoutForReauthentication(
     ]);
   } catch (error) {
     if (error?.name !== 'AbortError') {
-      console.error('[Auth] Reauthentication logout failed:', error);
+      logger.error('[Auth] Reauthentication logout failed:', error);
     }
   } finally {
     clearTimeout(timeoutId);

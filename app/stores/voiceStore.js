@@ -6,6 +6,7 @@ import { useSettingsStore } from './settingsStore';
 import { translate } from '../localize';
 import { debugLog } from '../utils/debug-utils';
 import { initVoiceInput, createVoiceHandlerInstance } from '../composables/useVoiceHandler';
+import { logger } from '../utils/logger.js';
 
 export const useVoiceStore = defineStore('voice', () => {
   const audioStore = useAudioStore();
@@ -111,7 +112,7 @@ export const useVoiceStore = defineStore('voice', () => {
       try {
         voiceHandler.value.end();
       } catch (err) {
-        console.error('[VOICE-HANDLER] Error during cleanup:', err);
+        logger.error('[VOICE-HANDLER] Error during cleanup:', err);
       }
       voiceHandler.value = null;
     }

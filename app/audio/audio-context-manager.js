@@ -5,6 +5,8 @@
  * Provides unified audio context management across the application with automatic suspension/resumption.
  */
 
+import { logger } from '../utils/logger.js';
+
 const AUDIO_CONFIG = {
   SAMPLE_RATE: 48000,
   LATENCY_HINT: 'interactive',
@@ -44,8 +46,7 @@ class AudioContextManager {
         if (this.audioContext?.state === 'suspended') {
           // PROMISE-HANDLING: Catch and log resume errors to satisfy S9383
           // (unhandled promise rejection) without changing fire-and-forget behavior
-          // no-dd-sa:javascript-best-practices/no-console: intentional error logging for diagnosis
-          this.resumeAudioContext().catch(err => console.error('Auto-resume failed:', err));
+          this.resumeAudioContext().catch(err => logger.error('Auto-resume failed:', err));
         }
         
         // CLEANUP: Remove listeners after first interaction (no longer needed)
@@ -73,7 +74,7 @@ class AudioContextManager {
     // RECOVERY: If cached context was closed elsewhere, recreate it
     // This handles edge cases where AudioContext is closed unexpectedly
     if (this.audioContext?.state === 'closed') {
-      console.warn('AudioContext was closed; recreating...');
+      logger.warn('AudioContext was closed; recreating...');
       await this.createAudioContext(options);
     }
 
@@ -98,7 +99,7 @@ class AudioContextManager {
 
     // RECOVERY: If cached context was closed elsewhere, recreate it
     if (this.audioContext?.state === 'closed') {
-      console.warn('AudioContext was closed; recreating...');
+      logger.warn('AudioContext was closed; recreating...');
       await this.createAudioContext(options);
     }
 
@@ -139,7 +140,7 @@ class AudioContextManager {
         try {
           callback(this.audioContext);
         } catch (error) {
-          console.error('Error in onReady callback:', error);
+          logger.error('Error in onReady callback:', error);
         }
       }
 
@@ -151,7 +152,7 @@ class AudioContextManager {
 
       return this.audioContext;
     } catch (error) {
-      console.error('Failed to create AudioContext:', error);
+      logger.error('Failed to create AudioContext:', error);
       this.isInitialized = false;
       throw error;
     }
@@ -172,7 +173,7 @@ class AudioContextManager {
             try {
               callback(this.audioContext);
             } catch (error) {
-              console.error('Error in onSuspend callback:', error);
+              logger.error('Error in onSuspend callback:', error);
             }
           }
         } 
@@ -183,14 +184,14 @@ class AudioContextManager {
             try {
               callback(this.audioContext);
             } catch (error) {
-              console.error('Error in onResume callback:', error);
+              logger.error('Error in onResume callback:', error);
             }
           }
         } 
         // CLOSED-STATE: Handle AudioContext closure
         // Clear cached reference so future calls create fresh instance
         else if (this.audioContext.state === 'closed') {
-          console.warn('AudioContext transitioned to closed; clearing cached reference');
+          logger.warn('AudioContext transitioned to closed; clearing cached reference');
           this.audioContext = null;
           this.isInitialized = false;
           this.resumeAttempts = 0;
@@ -208,7 +209,7 @@ class AudioContextManager {
       return context;
     } catch (error) {
       this.resumeAttempts++;
-      console.warn('Failed to resume AudioContext (attempt %d):', this.resumeAttempts, error);
+      logger.warn('Failed to resume AudioContext (attempt %d):', this.resumeAttempts, error);
 
       // RETRY-BACKOFF: Retry with exponential backoff if under limit
       // Handles browsers that need time before allowing resume
@@ -219,7 +220,7 @@ class AudioContextManager {
         return this.resumeWithRetry(context);
       }
 
-      console.error('Max resume attempts reached');
+      logger.error('Max resume attempts reached');
       throw error;
     }
   }
@@ -253,7 +254,7 @@ class AudioContextManager {
       try {
         await context.suspend();
       } catch (error) {
-        console.error('Failed to suspend AudioContext:', error);
+        logger.error('Failed to suspend AudioContext:', error);
         throw error;
       }
     });
@@ -281,7 +282,7 @@ class AudioContextManager {
       this.isInitialized = false;
       this.resumeAttempts = 0;
     } catch (error) {
-      console.error('Failed to close AudioContext:', error);
+      logger.error('Failed to close AudioContext:', error);
       throw error;
     }
   }
@@ -310,7 +311,7 @@ class AudioContextManager {
       try {
         callback(this.audioContext);
       } catch (error) {
-        console.error('Error in immediate onReady callback:', error);
+        logger.error('Error in immediate onReady callback:', error);
       }
     }
   }

@@ -2,12 +2,13 @@ import MumbleClient from "./mumble-client/index.js";
 import EventEmitter from "node:events";
 import { Writable, PassThrough } from "node:stream";
 import toArrayBuffer from "./utils/to-arraybuffer-lite.js";
+import { logger } from "./utils/logger.js";
 
 function createWorker() {
   try {
     return new Worker('./worker.js', { type: 'classic' });
   } catch (e) {
-    console.error('[worker] failed to construct worker', e);
+    logger.error('[worker] failed to construct worker', e);
     throw e;
   }
 }
@@ -21,12 +22,12 @@ class WorkerBasedMumbleConnector {
   try {
     this._worker = createWorker();
   } catch (e) {
-    console.error('[worker] constructor-level failure creating worker', e);
+    logger.error('[worker] constructor-level failure creating worker', e);
     throw e;
   }
     this._worker.addEventListener("message", this._onMessage.bind(this));
     this._worker.addEventListener("error", (e) => {
-      console.error("[worker] error event:", e.message, e.filename, e.lineno);
+      logger.error("[worker] error event:", e.message, e.filename, e.lineno);
     });
     this._reqId = 1;
     this._requests = {};
@@ -40,7 +41,7 @@ class WorkerBasedMumbleConnector {
     try {
       this._worker.postMessage(msg, transfer);
     } catch (err) {
-      console.error("Failed to postMessage", msg);
+      logger.error("Failed to postMessage", msg);
       throw err;
     }
   }

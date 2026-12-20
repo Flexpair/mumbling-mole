@@ -15,7 +15,7 @@ const auth = {
 const dialogStore = { connectDialog: {}, showErrorDialog: jest.fn() };
 jest.unstable_mockModule('../../app/auth/AuthFactory', () => ({ default: { create: () => auth } }));
 jest.unstable_mockModule('vue', () => ({ createApp }));
-jest.unstable_mockModule('pinia', () => ({ createPinia: () => ({ install() {} }), setActivePinia: jest.fn() }));
+jest.unstable_mockModule('pinia', () => ({ createPinia: () => ({ install() {/* empty */} }), setActivePinia: jest.fn() }));
 jest.unstable_mockModule('../../app/components/App.vue', () => ({ default: { render: () => h('main', 'Application ready') } }));
 jest.unstable_mockModule('../../app/plugins/pinia-debug', () => ({ createPiniaDebugPlugin: jest.fn() }));
 jest.unstable_mockModule('../../app/stores/userStore', () => ({ useUserStore: () => ({}) }));

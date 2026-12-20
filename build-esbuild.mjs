@@ -14,20 +14,24 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { execSync } from 'node:child_process';
-import { inspect } from 'node:util';
+import { format, inspect } from 'node:util';
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
+
+// CLI output goes straight to the process streams, formatted like console output.
+const log = (...args) => process.stdout.write(`${format(...args)}\n`);
+const logError = (...args) => process.stderr.write(`${format(...args)}\n`);
 
 // Build mode from environment
 const mode = process.env.BUILD_MODE || process.env.NODE_ENV || 'production';
 const isDev = mode === 'development';
 
-console.log(`🔨 Building with esbuild (mode: ${mode})`);
+log(`🔨 Building with esbuild (mode: ${mode})`);
 
 // Always clean dist/ for guaranteed fresh builds (esbuild is fast enough)
 if (fs.existsSync('dist')) {
-  console.log('🧹 Cleaning dist/');
+  log('🧹 Cleaning dist/');
   fs.rmSync('dist', { recursive: true, force: true });
 }
 
@@ -41,15 +45,15 @@ try {
   // Try environment variable first (set by CI/CD or Docker build)
   if (process.env.GIT_COMMIT) {
     gitHash = process.env.GIT_COMMIT;
-    console.log(`📦 Build info from GIT_COMMIT env: ${gitHash.substring(0, 7)}`);
+    log(`📦 Build info from GIT_COMMIT env: ${gitHash.substring(0, 7)}`);
   } else {
     // Fallback to git command (local development with .git directory)
     gitHash = execSync('/usr/bin/git rev-parse HEAD', { encoding: 'utf8' }).trim();
-    console.log(`📦 Build info from git: ${gitHash.substring(0, 7)}`);
+    log(`📦 Build info from git: ${gitHash.substring(0, 7)}`);
   }
 } catch (err) {
-  console.warn('⚠️  Could not determine git commit:', err.message);
-  console.warn('    Set GIT_COMMIT environment variable or ensure .git directory exists');
+  logError('⚠️  Could not determine git commit:', err.message);
+  logError('    Set GIT_COMMIT environment variable or ensure .git directory exists');
 }
 
 const buildInfo = {
@@ -81,7 +85,7 @@ function copyFile(src, dest) {
   
   if (fs.existsSync(src)) {
     fs.copyFileSync(src, destPath);
-    console.log(`  📄 Copied: ${src} → ${dest}`);
+    log(`  📄 Copied: ${src} → ${dest}`);
   }
 }
 
@@ -227,15 +231,15 @@ const buildConfig = {
 };
 
 try {
-  console.log('📦 Building bundles...');
+  log('📦 Building bundles...');
   
   // Main build
   const result = await esbuild.build(buildConfig);
   
-  console.log('✅ Bundles created');
+  log('✅ Bundles created');
   
   // Copy static files
-  console.log('📋 Copying static files...');
+  log('📋 Copying static files...');
   
   // HTML template
   copyFile('app/index.html', 'index.html');
@@ -244,7 +248,7 @@ try {
   if (fs.existsSync('app/config.local.js')) {
     copyFile('app/config.local.js', 'config.local.js');
   } else {
-    console.log('  ⚠️  config.local.js not found (will be created on first run)');
+    log('  ⚠️  config.local.js not found (will be created on first run)');
   }
   
   // Favicons
@@ -274,7 +278,7 @@ try {
     if (size < 1024) {
       throw new Error(`index.html is suspiciously small (${size} bytes) - build may have failed`);
     }
-    console.log(`✅ Validation: index.html size: ${size} bytes`);
+    log(`✅ Validation: index.html size: ${size} bytes`);
   } else {
     throw new Error('index.html not found in dist/ - build failed');
   }
@@ -285,20 +289,20 @@ try {
   if (missing.length > 0) {
     throw new Error(`Missing or empty build artifacts: ${missing.join(', ')}`);
   }
-  console.log('✅ Validation: All critical artifacts present');
+  log('✅ Validation: All critical artifacts present');
   
-  console.log('');
-  console.log('✨ Build complete!');
-  console.log(`   Mode: ${mode}`);
-  console.log(`   Output: dist/`);
+  log('');
+  log('✨ Build complete!');
+  log(`   Mode: ${mode}`);
+  log(`   Output: dist/`);
   
   if (result.errors.length > 0) {
-    console.error('❌ Build had errors:', result.errors);
+    logError('❌ Build had errors:', result.errors);
     process.exit(1);
   }
   
   if (result.warnings.length > 0) {
-    console.warn('⚠️  Build warnings:', result.warnings);
+    logError('⚠️  Build warnings:', result.warnings);
   }
   
 } catch (error) {

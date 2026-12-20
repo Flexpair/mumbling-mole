@@ -24,7 +24,7 @@ jest.unstable_mockModule('vue', () => ({
     set value(v) { this._val = v; },
     __v_isRef: true
   }),
-  watch: jest.fn(() => () => {}),
+  watch: jest.fn(() => () => {/* empty */}),
   computed: (getterOrOptions) => {
     if (typeof getterOrOptions === 'function') {
       return { value: getterOrOptions() };
@@ -37,7 +37,7 @@ jest.unstable_mockModule('vue', () => ({
   },
   markRaw: (o) => o,
   nextTick: async () => {/* empty */},
-  effectScope: () => ({ active: true, run: fn => fn(), stop: () => {} }),
+  effectScope: () => ({ active: true, run: fn => fn(), stop: () => {/* empty */} }),
   getCurrentScope: () => null
 }));
 

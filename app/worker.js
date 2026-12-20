@@ -3,6 +3,7 @@ import { Transform, PassThrough } from "node:stream";
 import mumbleConnect from "./mumble-websocket.js";
 import toArrayBuffer from "./utils/to-arraybuffer-lite.js";
 import chunker from "./utils/chunker-lite.js";
+import { logger } from "./utils/logger.js";
 
 let nextClientId = 1;
 let nextVoiceId = 1;
@@ -14,7 +15,7 @@ function postMessage(msg, transfer) {
   try {
     globalThis.postMessage(msg, transfer);
   } catch (err) {
-    console.error("Failed to postMessage", msg);
+    logger.error("Failed to postMessage", msg);
     throw err;
   }
 }
@@ -30,7 +31,7 @@ function resolve(reqId, value, transfer) {
 }
 
 function reject(reqId, value, transfer) {
-  console.error(value);
+  logger.error(value);
   
   // Handle non-cloneable Event objects (like WebSocket errors)
   if (value instanceof Event) {
@@ -335,7 +336,7 @@ class ClientInitializer {
         if (this.client.root) {
           this.initialize();
         } else {
-          console.warn(
+          logger.warn(
             `[WORKER] Failed to initialize: root channel not found after ${this.rootCheckTimeoutSeconds}s`
           );
         }
@@ -481,7 +482,7 @@ function handleClientMessage(data) {
   // A disconnect leaves a tombstone in `clients`; late UI commands must not
   // be dereferenced against it.
   if (!client) {
-    console.warn('[WORKER] Ignoring command for disconnected client:', clientId);
+    logger.warn('[WORKER] Ignoring command for disconnected client:', clientId);
     return;
   }
 
@@ -517,14 +518,14 @@ function handleClientMessage(data) {
 
   // Validate method against whitelist
   if (!allowedMethods.has(method)) {
-    console.error('[WORKER] Attempted to call disallowed method:', method);
-    console.error('[WORKER] userId: %s, channelId: %s, allowedMethods:', userId, channelId, Array.from(allowedMethods));
+    logger.error('[WORKER] Attempted to call disallowed method:', method);
+    logger.error('[WORKER] userId: %s, channelId: %s, allowedMethods:', userId, channelId, Array.from(allowedMethods));
     return;
   }
 
   // Validate target exists before invoking method
   if (!target) {
-    console.error(`[WORKER] Target not found for method: ${method} (userId: ${userId}, channelId: ${channelId})`);
+    logger.error(`[WORKER] Target not found for method: ${method} (userId: ${userId}, channelId: ${channelId})`);
     return;
   }
 
@@ -543,7 +544,7 @@ function handleClientMessage(data) {
     case 'getActualBitrate': target.getActualBitrate(...args); break;
     case 'setAudioQuality': target.setAudioQuality(...args); break;
     default:
-      console.error('[WORKER] Method not implemented in switch:', method);
+      logger.error('[WORKER] Method not implemented in switch:', method);
   }
   
   // Only send response for query-type methods (those that need return values)
@@ -554,7 +555,7 @@ function handleClientMessage(data) {
 function handleVoiceStream(data) {
   let stream = voiceStreams[data.voiceId];
   if (!stream) {
-    console.warn('[WORKER] Ignoring voice data for unknown stream:', data.voiceId);
+    logger.warn('[WORKER] Ignoring voice data for unknown stream:', data.voiceId);
     return;
   }
   let buffer = data.chunk;
@@ -594,7 +595,7 @@ globalThis.addEventListener("message", (ev) => {
   
   // VALIDATION-STEP-1: Ensure data exists and is an object
   if (!ev.data || typeof ev.data !== 'object') {
-    console.warn('[WORKER] Rejected message: invalid data format');
+    logger.warn('[WORKER] Rejected message: invalid data format');
     return;
   }
   
@@ -610,7 +611,7 @@ globalThis.addEventListener("message", (ev) => {
     ev.data.voiceId !== undefined; // Voice stream chunk
   
   if (!hasValidStructure) {
-    console.warn('[WORKER] Rejected message: invalid message structure', {
+    logger.warn('[WORKER] Rejected message: invalid message structure', {
       hasReqId: ev.data.reqId !== undefined,
       hasMethod: ev.data.method !== undefined,
       hasClientId: ev.data.clientId !== undefined,
@@ -622,6 +623,6 @@ globalThis.addEventListener("message", (ev) => {
   try {
     onMessage(ev.data);
   } catch (ex) {
-    console.error("exception during message event", ev.data, ex);
+    logger.error("exception during message event", ev.data, ex);
   }
 });
