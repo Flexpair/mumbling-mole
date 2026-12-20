@@ -258,17 +258,18 @@ function findRootChannel(channels) {
   return null;
 }
 
+const ROOT_CHECK_INTERVAL_MS = 500;
+const ROOT_CHECK_MAX_COUNT = 20;
+const ROOT_CHECK_TIMEOUT_SECONDS = (ROOT_CHECK_MAX_COUNT * ROOT_CHECK_INTERVAL_MS) / 1000;
+
 // Client state initialization manager - handles deferred initialization of client state
 class ClientInitializer {
-  constructor(id, client, rootCheckIntervalMs, rootCheckMaxCount) {
+  constructor(id, client) {
     this.id = id;
     this.client = client;
     this.initialized = false;
     this.tempRootChannel = null;
     this.rootCheckInterval = null;
-    this.rootCheckIntervalMs = rootCheckIntervalMs;
-    this.rootCheckMaxCount = rootCheckMaxCount;
-    this.rootCheckTimeoutSeconds = (rootCheckMaxCount * rootCheckIntervalMs) / 1000;
   }
 
   initialize() {
@@ -330,18 +331,18 @@ class ClientInitializer {
         return;
       }
       
-      if (this.client.root || checkCount > this.rootCheckMaxCount) {
+      if (this.client.root || checkCount >= ROOT_CHECK_MAX_COUNT) {
         clearInterval(this.rootCheckInterval);
         this.rootCheckInterval = null;
         if (this.client.root) {
           this.initialize();
         } else {
           logger.warn(
-            `[WORKER] Failed to initialize: root channel not found after ${this.rootCheckTimeoutSeconds}s`
+            `[WORKER] Failed to initialize: root channel not found after ${ROOT_CHECK_TIMEOUT_SECONDS}s`
           );
         }
       }
-    }, this.rootCheckIntervalMs);
+    }, ROOT_CHECK_INTERVAL_MS);
   }
 
   attachEventListeners() {
@@ -379,21 +380,13 @@ function _registerClientStatsMonitors(id, client) {
 }
 
 function setupClient(id, client) {
-  const ROOT_CHECK_INTERVAL_MS = 500;
-  const ROOT_CHECK_MAX_COUNT = 20;
-  
   id = { client: id };
 
   _registerClientEventProxies(id, client);
   _registerClientStatsMonitors(id, client);
 
   // Initialize client state with extracted class
-  const initializer = new ClientInitializer(
-    id,
-    client,
-    ROOT_CHECK_INTERVAL_MS,
-    ROOT_CHECK_MAX_COUNT
-  );
+  const initializer = new ClientInitializer(id, client);
   
   client.on("disconnected", () => {
     initializer.cleanup();
