@@ -4,7 +4,7 @@
  * Tests for the UDP encryption/decryption used in Mumble protocol
  */
 import crypto from 'node:crypto';
-import { describe, it, expect, beforeEach } from '@jest/globals';
+import { describe, it, expect, beforeEach, jest } from '@jest/globals';
 import UdpCrypt, { BLOCK_SIZE, ocbEncrypt, ocbDecrypt } from '../../app/mumble-streams/udp-crypto.js';
 
 describe('UdpCrypt', () => {
@@ -371,6 +371,21 @@ describe('UdpCrypt', () => {
         const decrypted = crypt2.decrypt(encrypted);
         expect(decrypted).not.toBeNull();
         expect(decrypted[0]).toBe(i);
+      }
+    });
+
+    it('should verify packets without creating an AES-ECB encryption cipher', () => {
+      const plainText = Buffer.alloc(3 * BLOCK_SIZE, 0x5a);
+      const encrypted = crypt1.encrypt(plainText);
+      const createCipheriv = jest.spyOn(crypto, 'createCipheriv');
+
+      try {
+        expect(crypt2.decrypt(encrypted)).toEqual(plainText);
+        expect(createCipheriv).toHaveBeenCalled();
+        expect(createCipheriv.mock.calls.map(([algorithm]) => algorithm))
+          .not.toContain('aes-128-ecb');
+      } finally {
+        createCipheriv.mockRestore();
       }
     });
   });
