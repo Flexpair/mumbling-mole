@@ -162,6 +162,20 @@ describe('UdpCrypt', () => {
       expect(crypt.getDecryptIV()[1]).toBe(1); // Carry
     });
 
+    it('should propagate the carry through saturated bytes on the in-order 255 to 0 rollover', () => {
+      crypt.setDecryptIV(Buffer.from([255, 255, 255, 7, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0]));
+      const result = crypt._handleIVUpdate(0);
+      expect(result).toBe(true);
+      expect(crypt.getDecryptIV()).toEqual(Buffer.from([0, 0, 0, 8, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0]));
+    });
+
+    it('should wrap every byte of a saturated IV on the in-order 255 to 0 rollover', () => {
+      crypt.setDecryptIV(Buffer.alloc(BLOCK_SIZE, 255));
+      const result = crypt._handleIVUpdate(0);
+      expect(result).toBe(true);
+      expect(crypt.getDecryptIV()).toEqual(Buffer.alloc(BLOCK_SIZE));
+    });
+
     it('should return false when ivbyte equals current', () => {
       const result = crypt._handleIVUpdate(10);
       expect(result).toBe(false);
