@@ -74,7 +74,7 @@ export function effectScope(detached) {
       currentScope = prev;
     }
   };
-  scope.stop = function() {
+  scope.stop = function stop() {
     scope.active = false;
   };
   return scope;
