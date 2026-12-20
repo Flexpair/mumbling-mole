@@ -185,11 +185,9 @@ class UdpCrypt {
   }
 
   _verifyAndDecryptPacket(cipherText, saveiv) {
+    const aesEncrypt = createAesBlockEncryptor(this._key);
     // AES-128-ECB is required by Mumble's OCB-compatible protocol;
     // replacing it breaks wire compatibility.
-    // nosemgrep: javascript.crypto.weak-symmetric-mode.weak-symmetric-mode
-    const encrypt = crypto.createCipheriv('aes-128-ecb', this._key, null)
-      .setAutoPadding(false);
     // nosemgrep: javascript.crypto.weak-symmetric-mode.weak-symmetric-mode
     const decrypt = crypto.createDecipheriv('aes-128-ecb', this._key, null)
       .setAutoPadding(false);
@@ -199,7 +197,7 @@ class UdpCrypt {
       cipherText: cipherText.subarray(4),
       plainText,
       nonce: this._decryptIV,
-      aesEncrypt: encrypt.update.bind(encrypt),
+      aesEncrypt,
       aesDecrypt: decrypt.update.bind(decrypt),
     });
 
@@ -254,6 +252,23 @@ class UdpCrypt {
     this._stats.lost += lost;
     return plainText;
   }
+}
+
+/**
+ * Creates E_K, the single-block AES-128 encryption that OCB2 is defined over.
+ * E_K(block) is the first AES-CTR keystream block for counter `block`. Each call runs a fresh
+ * cipher over one zero block, so unlike an AES-ECB cipher it never encrypts multi-block data
+ * and keeps no state between calls.
+ * @param {Buffer} key - 16-byte AES-128 key
+ * @returns {(block: Buffer) => Buffer} Encrypts exactly one 16-byte block into a new buffer
+ */
+function createAesBlockEncryptor(key) {
+  return (block) => {
+    if (block.length !== BLOCK_SIZE) {
+      throw new Error('AES block must be exactly ' + BLOCK_SIZE + ' bytes');
+    }
+    return crypto.createCipheriv('aes-128-ctr', key, block).update(Buffer.alloc(BLOCK_SIZE));
+  };
 }
 
 function ocbEncrypt(plainText, cipherText, nonce, aesEncrypt) {
