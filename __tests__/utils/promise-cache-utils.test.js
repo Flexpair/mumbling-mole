@@ -4,6 +4,7 @@
  * Tests for race-safe promise caching utilities
  */
 import { jest, describe, it, expect, beforeEach } from '@jest/globals';
+import { spawnSync } from 'node:child_process';
 
 import { createCachedInitWithCheck } from '../../app/utils/promise-cache-utils.js';
 
@@ -163,15 +164,16 @@ describe('createCachedInitWithCheck', () => {
     expect(wrapper.name).toBe('cachedInit');
   });
 
-  it('should identify the wrapper in the stack trace when the cache check throws', async () => {
-    const checkCached = () => {
-      throw new Error('check failed');
-    };
-    const wrapper = createCachedInitWithCheck(checkCached, jest.fn());
+  it('should identify the wrapper in the stack trace when the cache check throws', () => {
+    const moduleUrl = new URL('../../app/utils/promise-cache-utils.js', import.meta.url).href;
+    const result = spawnSync(process.execPath, ['--input-type=module', '--eval', `
+      const { createCachedInitWithCheck } = await import(process.argv[1]);
+      const wrapper = createCachedInitWithCheck(() => { throw new Error('check failed'); }, () => {});
+      await wrapper();
+    `, moduleUrl], { encoding: 'utf8' });
 
-    await expect(wrapper()).rejects.toMatchObject({
-      message: 'check failed',
-      stack: expect.stringMatching(/\bat (?:async )?cachedInit\b/),
-    });
+    expect(result.status).toBe(1);
+    expect(result.stderr).toContain('Error: check failed');
+    expect(result.stderr).toMatch(/\bat (?:async )?cachedInit\b/);
   });
 });
