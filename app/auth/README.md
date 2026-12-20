@@ -73,7 +73,7 @@ const user = auth.currentUser();
 
 ## Local and browser tests
 
-The Playwright configuration loads `.env.test` for the local test account and runs against `https://local.flexpair.app` by default. Keep that file untracked and do not copy passwords, tokens, or other credential values into this README, test output, or issue comments.
+The Playwright configuration loads `.env.test` for the local test account and runs against `https://local.flexpair.app:8443` by default. Keep that file untracked and do not copy passwords, tokens, or other credential values into this README, test output, or issue comments.
 
 Run the authentication browser test with:
 

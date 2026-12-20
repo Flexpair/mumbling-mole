@@ -252,7 +252,12 @@ async function handleConnect() {
   if (sessionChecking.value) return;
   isTestActive.value = false;
   visible.value = false;
-  await connectionLogic.connect(address.value, port.value, username.value, password.value);
+  await connectionLogic.connect({
+    host: address.value,
+    port: port.value,
+    username: username.value,
+    password: password.value,
+  });
 }
 
 /**

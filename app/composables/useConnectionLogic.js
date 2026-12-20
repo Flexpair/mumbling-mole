@@ -62,7 +62,7 @@ export function useConnectionLogic({ auth } = {}) {
   /**
    * Connect to Mumble server
    */
-  async function connect(host, port, username, password, tokens = []) {
+  async function connect({ host, port, username, password, tokens = [] } = {}) {
     await _setupConnection({
       host, 
       port, 
@@ -155,7 +155,10 @@ export function useConnectionLogic({ auth } = {}) {
     // Auth check
     if (!auth) {
       console.error('[useConnectionLogic] Auth provider not available');
-      alert('Authentication system not initialized. Please refresh the page.');
+      dialogStore.showErrorDialog({
+        type: 'generic',
+        reason: 'Authentication system not initialized. Please refresh the page.',
+      });
       return;
     }
 

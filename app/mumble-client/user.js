@@ -27,11 +27,11 @@ class User extends EventEmitter {
    * Updates boolean flags with optional invalidation side effects.
    * @private
    */
-  _updateWithInvalidation (msg, msgKey, changeKey, privateKey, shouldInvalidate) {
+  _updateWithInvalidation (msg, { msgKey, changeKey, privateKey, invalidate }) {
     if (msg[msgKey] != null) {
       this[privateKey] = msg[msgKey]
-      if (shouldInvalidate) {
-        shouldInvalidate.call(this)
+      if (invalidate) {
+        invalidate.call(this)
       }
       return { [changeKey]: msg[msgKey] }
     }
@@ -59,10 +59,18 @@ class User extends EventEmitter {
 
     // Hash updates with invalidation
     Object.assign(changes,
-      this._updateWithInvalidation(msg, 'textureHash', 'textureHash', '_textureHash', 
-        () => { this._haveRequestedTexture = false }),
-      this._updateWithInvalidation(msg, 'commentHash', 'commentHash', '_commentHash',
-        () => { this._haveRequestedComment = false })
+      this._updateWithInvalidation(msg, {
+        msgKey: 'textureHash',
+        changeKey: 'textureHash',
+        privateKey: '_textureHash',
+        invalidate: () => { this._haveRequestedTexture = false }
+      }),
+      this._updateWithInvalidation(msg, {
+        msgKey: 'commentHash',
+        changeKey: 'commentHash',
+        privateKey: '_commentHash',
+        invalidate: () => { this._haveRequestedComment = false }
+      })
     )
 
     // SERVER-STATE-SYNC: Synchronize UI with server's authoritative state
@@ -165,13 +173,13 @@ class User extends EventEmitter {
 
   /**
    * Handles packet loss by inserting empty frames for lost packets.
-   * @param {number} seqNum - Current sequence number
-   * @param {number} duration - Duration of current packet
-   * @param {string} codec - Codec type
-   * @param {number} target - Target destination
-   * @param {*} position - Position data
+   * @param {object} packet - Voice packet being processed
+   * @param {number} packet.seqNum - Current sequence number
+   * @param {string} packet.codec - Codec type
+   * @param {number} packet.target - Target destination
+   * @param {*} packet.position - Position data
    */
-  _handlePacketLoss (seqNum, duration, codec, target, position) {
+  _handlePacketLoss ({ seqNum, codec, target, position }) {
     // Check if this is a late packet
     if (this._lastVoiceSeqId > seqNum) {
       return false // Packet is late, should be dropped
@@ -237,7 +245,7 @@ class User extends EventEmitter {
    * If this is a new transmission it emits the 'voice' event and if
    * the transmission has ended it closes the stream.
    */
-  _onVoice (seqNum, codec, target, frames, position, end) {
+  _onVoice ({ seqNum, codec, target, frames, position, end }) {
     debugLog('[MUMBLE-USER]', '_onVoice called - seqNum:', seqNum, 'codec:', codec, 'frames:', frames.length, 'end:', end)
 
     if (frames.length > 0) {
@@ -245,7 +253,7 @@ class User extends EventEmitter {
       
       // Handle packet loss for ongoing transmissions
       if (this._voice != null) {
-        const isValid = this._handlePacketLoss(seqNum, duration, codec, target, position)
+        const isValid = this._handlePacketLoss({ seqNum, codec, target, position })
         if (!isValid) {
           return
         }

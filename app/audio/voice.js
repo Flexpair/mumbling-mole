@@ -324,7 +324,7 @@ function createStopCapture(capture) {
   };
 }
 
-async function handleUserMediaSuccess(userMedia, onData, onUserMediaError, onReady, capture) {
+async function handleUserMediaSuccess({ userMedia, onData, onUserMediaError, onReady, capture }) {
   const initStartTime = Date.now();
   debugLog('[VOICE-INIT]', 'Starting audio pipeline initialization');
 
@@ -464,7 +464,7 @@ export function initVoice(onData, onUserMediaError, onReady) {
         cleanupVoiceCapture(capture);
         return;
       }
-      return handleUserMediaSuccess(userMedia, onData, onUserMediaError, onReady, capture);
+      return handleUserMediaSuccess({ userMedia, onData, onUserMediaError, onReady, capture });
     })
     .catch(err => {
       cleanupVoiceCapture(capture);

@@ -26,7 +26,7 @@ class UdpCrypt {
   }
 
   setKey(key) {
-    if (key.length != BLOCK_SIZE) {
+    if (key.length !== BLOCK_SIZE) {
       throw new Error('key must be exactly ' + BLOCK_SIZE + ' bytes');
     }
     this._key = key;
@@ -40,7 +40,7 @@ class UdpCrypt {
   }
 
   setEncryptIV(encryptIV) {
-    if (encryptIV.length != BLOCK_SIZE) {
+    if (encryptIV.length !== BLOCK_SIZE) {
       throw new Error('encryptIV must be exactly ' + BLOCK_SIZE + ' bytes');
     }
     this._encryptIV = encryptIV;
@@ -62,7 +62,7 @@ class UdpCrypt {
   encrypt(plainText) {
     // First, increase our IV
     for (let i = 0; i < BLOCK_SIZE; i++) {
-      if (++this._encryptIV[i] == 256) {
+      if (++this._encryptIV[i] === 256) {
         this._encryptIV[i] = 0;
       } else {
         break;
@@ -92,7 +92,7 @@ class UdpCrypt {
     } else if (ivbyte < this._decryptIV[0]) {
       this._decryptIV[0] = ivbyte;
       for (let i = 1; i < BLOCK_SIZE; i++) {
-        if (++this._decryptIV[i] == 256) {
+        if (++this._decryptIV[i] === 256) {
           this._decryptIV[i] = 0;
         } else {
           break;
@@ -115,9 +115,10 @@ class UdpCrypt {
 
   _decrementIV() {
     for (let i = 0; i < BLOCK_SIZE; i++) {
-      if (this._decryptIV[i]-- == -1) {
+      if (this._decryptIV[i] === 0) {
         this._decryptIV[i] = 255;
       } else {
+        this._decryptIV[i] = this._decryptIV[i] - 1;
         break;
       }
     }
