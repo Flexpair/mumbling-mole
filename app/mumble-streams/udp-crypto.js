@@ -186,8 +186,8 @@ class UdpCrypt {
 
   _verifyAndDecryptPacket(cipherText, saveiv) {
     const aesEncrypt = createAesBlockEncryptor(this._key);
-    // AES-128-ECB is required by Mumble's OCB-compatible protocol;
-    // replacing it breaks wire compatibility.
+    // OCB2-AES128 requires the inverse AES block function for full-block decryption.
+    // The unpadded ECB decipher below evaluates it one block at a time.
     // nosemgrep: javascript.crypto.weak-symmetric-mode.weak-symmetric-mode
     const decrypt = crypto.createDecipheriv('aes-128-ecb', this._key, null)
       .setAutoPadding(false);
