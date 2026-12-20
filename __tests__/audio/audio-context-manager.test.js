@@ -23,7 +23,7 @@ describe('AudioContextManager', () => {
       _resumeCount: 0,
       _shouldFailResume: false,
       
-      resume: jest.fn(async function() {
+      resume: jest.fn(async function resume() {
         this._resumeCount++;
         if (this._shouldFailResume) {
           throw new Error('Resume failed');
