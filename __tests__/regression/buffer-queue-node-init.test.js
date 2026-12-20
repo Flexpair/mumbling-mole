@@ -183,7 +183,7 @@ describe('Regression: BufferQueueNode initialization bug', () => {
     // Create mock voice stream
     mockStream = {
       _listeners: {},
-      on: jest.fn(function(event, callback) {
+      on: jest.fn(function addStreamListener(event, callback) {
         if (!this._listeners[event]) {
           this._listeners[event] = [];
         }
