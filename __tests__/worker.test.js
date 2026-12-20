@@ -662,7 +662,7 @@ describe("worker.js", () => {
         jest.advanceTimersByTime(9999);
         expect(warnSpy).not.toHaveBeenCalled();
 
-        jest.advanceTimersByTime(501);
+jest.advanceTimersByTime(1);
         expect(warnSpy.mock.calls).toEqual([
           ["[WORKER] Failed to initialize: root channel not found after 10s"],
         ]);
