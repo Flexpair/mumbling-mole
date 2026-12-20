@@ -156,4 +156,22 @@ describe('createCachedInitWithCheck', () => {
     await cachedInit();
     expect(initFn).toHaveBeenCalledTimes(1);
   });
+
+  it('should return a named wrapper function', () => {
+    const wrapper = createCachedInitWithCheck(jest.fn(), jest.fn());
+
+    expect(wrapper.name).toBe('cachedInit');
+  });
+
+  it('should identify the wrapper in the stack trace when the cache check throws', async () => {
+    const checkCached = () => {
+      throw new Error('check failed');
+    };
+    const wrapper = createCachedInitWithCheck(checkCached, jest.fn());
+
+    await expect(wrapper()).rejects.toMatchObject({
+      message: 'check failed',
+      stack: expect.stringMatching(/\bat (?:async )?cachedInit\b/),
+    });
+  });
 });
