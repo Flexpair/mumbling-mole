@@ -11,7 +11,7 @@ import { safeStoreToRefs } from '../helpers/safeStoreToRefs.js';
 
 // Mock BufferQueueNode before imports
 const mockBufferQueueNodeInstances = [];
-const mockBufferQueueNode = jest.fn().mockImplementation(function(config) {
+const mockBufferQueueNode = jest.fn().mockImplementation(function MockBufferQueueNode(config) {
   const instance = {
     initialize: jest.fn().mockResolvedValue(undefined),
     connect: jest.fn(),
