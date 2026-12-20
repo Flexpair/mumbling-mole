@@ -287,7 +287,7 @@ describe('mumble-websocket', () => {
       const mockWs1 = { ...mockWs, _handlers: {} };
       const mockWs2 = { ...mockWs, _handlers: {} };
       
-      mockWs1.on = jest.fn(function(event, handler) {
+      mockWs1.on = jest.fn(function registerMockWs1Handler(event, handler) {
         this._handlers[event] = handler;
         return this;
       });
