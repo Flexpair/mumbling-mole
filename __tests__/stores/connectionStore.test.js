@@ -55,7 +55,7 @@ function createMockConnectionStore() {
     return client.value;
   }
 
-  async function connect(host, port, username, password, tokens = []) {
+  async function connect({ host, port, username, password, tokens = [] }) {
     if (client.value) {
       client.value.disconnect();
       client.value = null;
@@ -153,7 +153,9 @@ describe('connectionStore', () => {
 
   describe('connect()', () => {
     it('should connect to server with correct parameters', async () => {
-      const client = await store.connect('murmur', 64738, 'testuser', 'testpass', ['token1']);
+      const client = await store.connect({
+        host: 'murmur', port: 64738, username: 'testuser', password: 'testpass', tokens: ['token1'],
+      });
       
       expect(mockConnect).toHaveBeenCalledWith(
         'wss://murmur:64738',
@@ -167,21 +169,21 @@ describe('connectionStore', () => {
     });
 
     it('should store remoteHost and remotePort', async () => {
-      await store.connect('example.com', 443, 'user', 'pass');
+      await store.connect({ host: 'example.com', port: 443, username: 'user', password: 'pass' });
       
       expect(store.remoteHost).toBe('example.com');
       expect(store.remotePort).toBe(443);
     });
 
     it('should update client reference', async () => {
-      await store.connect('murmur', 64738, 'user', 'pass');
+      await store.connect({ host: 'murmur', port: 64738, username: 'user', password: 'pass' });
       
       expect(store.client).toBe(mockClient);
       expect(store.isConnected).toBe(true);
     });
 
     it('should use empty tokens array by default', async () => {
-      await store.connect('murmur', 64738, 'user', 'pass');
+      await store.connect({ host: 'murmur', port: 64738, username: 'user', password: 'pass' });
       
       expect(mockConnect).toHaveBeenCalledWith(
         expect.any(String),
@@ -191,22 +193,22 @@ describe('connectionStore', () => {
 
     it('should disconnect existing client before new connection', async () => {
       // First connection
-      await store.connect('server1', 64738, 'user1', 'pass1');
+      await store.connect({ host: 'server1', port: 64738, username: 'user1', password: 'pass1' });
       
       // Second connection should disconnect first
-      await store.connect('server2', 64738, 'user2', 'pass2');
+      await store.connect({ host: 'server2', port: 64738, username: 'user2', password: 'pass2' });
       
       expect(mockDisconnect).toHaveBeenCalled();
     });
 
     it('should log connection attempt', async () => {
-      await store.connect('murmur', 64738, 'user', 'pass');
+      await store.connect({ host: 'murmur', port: 64738, username: 'user', password: 'pass' });
       
       expect(globalThis.mumbleLog).toHaveBeenCalledWith('logentry.connecting', 'murmur');
     });
 
     it('should log successful connection', async () => {
-      await store.connect('murmur', 64738, 'user', 'pass');
+      await store.connect({ host: 'murmur', port: 64738, username: 'user', password: 'pass' });
       
       expect(globalThis.mumbleLog).toHaveBeenCalledWith('logentry.connected');
     });
@@ -214,7 +216,7 @@ describe('connectionStore', () => {
 
   describe('disconnect()', () => {
     it('should disconnect client', async () => {
-      await store.connect('murmur', 64738, 'user', 'pass');
+      await store.connect({ host: 'murmur', port: 64738, username: 'user', password: 'pass' });
       
       store.disconnect();
       
@@ -222,7 +224,7 @@ describe('connectionStore', () => {
     });
 
     it('should clear client reference', async () => {
-      await store.connect('murmur', 64738, 'user', 'pass');
+      await store.connect({ host: 'murmur', port: 64738, username: 'user', password: 'pass' });
       
       store.disconnect();
       
@@ -231,7 +233,7 @@ describe('connectionStore', () => {
     });
 
     it('should clear remoteHost and remotePort', async () => {
-      await store.connect('murmur', 64738, 'user', 'pass');
+      await store.connect({ host: 'murmur', port: 64738, username: 'user', password: 'pass' });
       
       store.disconnect();
       
@@ -251,7 +253,7 @@ describe('connectionStore', () => {
     });
 
     it('should return client when connected', async () => {
-      await store.connect('murmur', 64738, 'user', 'pass');
+      await store.connect({ host: 'murmur', port: 64738, username: 'user', password: 'pass' });
       
       expect(store.getClient()).toBe(mockClient);
     });
@@ -291,11 +293,11 @@ describe('connectionStore', () => {
     });
 
     it('should reuse connector for subsequent connections', async () => {
-      await store.connect('server1', 64738, 'user', 'pass');
+      await store.connect({ host: 'server1', port: 64738, username: 'user', password: 'pass' });
       const connector1 = store.connector;
       
       store.disconnect();
-      await store.connect('server2', 64738, 'user', 'pass');
+      await store.connect({ host: 'server2', port: 64738, username: 'user', password: 'pass' });
       const connector2 = store.connector;
       
       expect(connector1).toBe(connector2);
