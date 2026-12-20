@@ -200,7 +200,7 @@ class UdpCrypt {
       plainText,
       nonce: this._decryptIV,
       aesEncrypt: encrypt.update.bind(encrypt),
-      aesDecrypt: decrypt.update.bind(decrypt)
+      aesDecrypt: decrypt.update.bind(decrypt),
     });
 
     if (!tag || tag.compare(cipherText, 1, 4, 0, 3) !== 0) {
