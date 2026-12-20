@@ -190,9 +190,6 @@ class UdpCrypt {
     // nosemgrep: javascript.crypto.weak-symmetric-mode.weak-symmetric-mode
     const encrypt = crypto.createCipheriv('aes-128-ecb', this._key, null)
       .setAutoPadding(false);
-    // nosemgrep: javascript.crypto.weak-symmetric-mode.weak-symmetric-mode
-    const decrypt = crypto.createDecipheriv('aes-128-ecb', this._key, null)
-      .setAutoPadding(false);
 
     const plainText = Buffer.alloc(cipherText.length - 4);
     const tag = ocbDecrypt({
@@ -200,7 +197,7 @@ class UdpCrypt {
       plainText,
       nonce: this._decryptIV,
       aesEncrypt: encrypt.update.bind(encrypt),
-      aesDecrypt: decrypt.update.bind(decrypt),
+      xexDecrypt: (block, offset) => xexDecryptBlock(this._key, block, offset),
     });
 
     if (!tag || tag.compare(cipherText, 1, 4, 0, 3) !== 0) {
@@ -318,13 +315,14 @@ function ocbEncrypt(plainText, cipherText, nonce, aesEncrypt) {
  * @param {Buffer} params.plainText - Output buffer, the same length as cipherText
  * @param {Buffer} params.nonce - 16-byte decrypt IV
  * @param {(block: Buffer) => Buffer} params.aesEncrypt - AES-128 block encryption
- * @param {(block: Buffer) => Buffer} params.aesDecrypt - AES-128 block decryption
+ * @param {(block: Buffer, offset: Buffer) => Buffer} params.xexDecrypt - Inverse XEX block
+ *   function: offset XOR AES-128-Decrypt(block XOR offset)
  * @returns {Buffer|null} The 16-byte tag, or null if the final block is forged
  */
-function ocbDecrypt({ cipherText, plainText, nonce, aesEncrypt, aesDecrypt }) {
+function ocbDecrypt({ cipherText, plainText, nonce, aesEncrypt, xexDecrypt }) {
   const checksum = Buffer.alloc(BLOCK_SIZE);
-  let tmp = Buffer.alloc(BLOCK_SIZE);
-  
+  const tmp = Buffer.alloc(BLOCK_SIZE);
+
   // Initialize
   const delta = aesEncrypt(nonce);
   ZERO(checksum);
@@ -332,9 +330,7 @@ function ocbDecrypt({ cipherText, plainText, nonce, aesEncrypt, aesDecrypt }) {
   let len = plainText.length;
   while (len > BLOCK_SIZE) {
     S2(delta);
-    XOR(tmp, delta, cipherText);
-    tmp = aesDecrypt(tmp);
-    XOR(plainText, delta, tmp);
+    xexDecrypt(cipherText.subarray(0, BLOCK_SIZE), delta).copy(plainText);
     XOR(checksum, checksum, plainText);
     len -= BLOCK_SIZE;
     plainText = plainText.slice(BLOCK_SIZE);
@@ -366,6 +362,26 @@ function ocbDecrypt({ cipherText, plainText, nonce, aesEncrypt, aesDecrypt }) {
   const tag = aesEncrypt(tmp);
 
   return tag;
+}
+
+/**
+ * Inverse of OCB2's XEX block function for one block:
+ * offset XOR AES-128-Decrypt(block XOR offset).
+ * Single-block AES-CBC decryption XORs its IV into the AES output, so the secret OCB offset,
+ * unique to every block of every nonce, serves as the IV and no ECB primitive is needed.
+ * @param {Buffer} key - 16-byte AES-128 key
+ * @param {Buffer} block - One 16-byte ciphertext block
+ * @param {Buffer} offset - 16-byte OCB offset for this block
+ * @returns {Buffer} The 16-byte plaintext block
+ */
+function xexDecryptBlock(key, block, offset) {
+  if (block.length !== BLOCK_SIZE) {
+    throw new RangeError('XEX block must be exactly ' + BLOCK_SIZE + ' bytes');
+  }
+  const masked = Buffer.alloc(BLOCK_SIZE);
+  XOR(masked, block, offset);
+  const decipher = crypto.createDecipheriv('aes-128-cbc', key, offset).setAutoPadding(false);
+  return Buffer.concat([decipher.update(masked), decipher.final()]);
 }
 
 function XOR(dst, a, b) {
