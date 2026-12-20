@@ -3,6 +3,7 @@
  * Multi-language support has been removed in favor of English-only
  */
 import translationsJson from '../localize/en.json';
+import { logger } from './utils/logger.js';
 
 /**
  * Flatten nested translation object into dot-notation keys
@@ -34,6 +35,6 @@ export function translate(key) {
   if (Object.hasOwn(translations, key)) {
     return translations[key];
   }
-  console.warn(`Missing translation for key: ${key}`);
+  logger.warn(`Missing translation for key: ${key}`);
   return "{{" + key + "}}";
 }

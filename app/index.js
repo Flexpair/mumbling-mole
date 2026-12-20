@@ -30,6 +30,7 @@ import {
   shouldHandleAuthLogin,
   shouldValidateAuthLogin,
 } from "./auth/session-initialization.js";
+import { logger } from "./utils/logger.js";
 
 // Check URL parameters for debug-audio flag (used in automated tests)
 const urlParams = new URLSearchParams(globalThis.location.search);
@@ -44,7 +45,7 @@ if (isDebugAudio) {
 
 function log() {
   if (!isDebug) return;
-  console.log(...arguments);
+  logger.log(...arguments);
 }
 
 
@@ -103,7 +104,7 @@ let auth;
 try {
   auth = AuthFactory.create(authConfig);
 } catch (error) {
-  console.error('[Auth] Failed to initialize authentication:', error);
+  logger.error('[Auth] Failed to initialize authentication:', error);
   uiStore.showMessageBox('Authentication system failed to initialize. Please refresh the page.', 'error');
   throw error;
 }
@@ -182,7 +183,7 @@ function applyQueryParamsToConnectDialog() {
     allowedHosts
   );
   if (rejected) {
-    console.warn('[SECURITY] Ignoring untrusted "address" query parameter:', addressFromQuery);
+    logger.warn('[SECURITY] Ignoring untrusted "address" query parameter:', addressFromQuery);
   }
   if (address) {
     dialogStore.connectDialog.address = address;
@@ -302,7 +303,7 @@ const handleSessionValidatedLogin = createSessionValidatedLoginHandler({
     }
   },
   onValidationError: (error) => {
-    console.warn('[Auth] Login event session validation failed:', error);
+    logger.warn('[Auth] Login event session validation failed:', error);
     if (auth.currentUser()) connectDialogAwaitingSessionValidation = true;
     dialogStore.connectDialog.visible = false;
     sessionValidationErrorVisible = true;
@@ -337,7 +338,7 @@ async function handleAuthClose() {
     currentUser = await auth.getCurrentUser();
   } catch (error) {
     if (sessionGeneration !== authSessionGeneration) return;
-    console.warn('[Auth] Failed to read session after closing authentication:', error);
+    logger.warn('[Auth] Failed to read session after closing authentication:', error);
     identityModalOpen = false;
     sessionValidationErrorVisible = true;
     if (!connected() && auth.currentUser()) connectDialogAwaitingSessionValidation = true;
@@ -382,12 +383,12 @@ function prepareAuthInitialization(session) {
   const { status, error } = session;
   if (status === 'provider-error') {
     authInitializationFailed = true;
-    console.warn('[Auth] Authentication provider initialization failed', error);
+    logger.warn('[Auth] Authentication provider initialization failed', error);
   } else if (status === 'validation-error') {
     connectDialogAwaitingSessionValidation = Boolean(auth.currentUser());
     sessionValidationErrorVisible = true;
     authInitializationFailed = false;
-    console.warn('[Auth] Session validation failed; keeping Connect hidden', error);
+    logger.warn('[Auth] Session validation failed; keeping Connect hidden', error);
   }
 }
 
@@ -471,7 +472,7 @@ async function initializeAuth() {
       type: 'generic',
       reason: 'Unable to initialize authentication. Check your connection and retry.',
     });
-    console.warn('[Auth] Unable to initialize authentication UI:', error);
+    logger.warn('[Auth] Unable to initialize authentication UI:', error);
     return;
   }
   if (sessionGeneration !== authSessionGeneration) return;
@@ -492,7 +493,7 @@ async function initializeAuth() {
         type: 'generic',
         reason: 'Unable to open the login dialog. Please retry.',
       });
-      console.warn('[Auth] Failed to open authentication during initialization:', error);
+      logger.warn('[Auth] Failed to open authentication during initialization:', error);
     }
     authInitializationComplete = true;
     authTokenObservedDuringInitialization = false;
@@ -548,11 +549,11 @@ const revalidateSessionOnResume = createSessionResumeHandler({
         type: 'generic',
         reason: 'Unable to open the login dialog. Please retry.',
       });
-      console.warn('[Auth] Failed to open authentication after session validation:', error);
+      logger.warn('[Auth] Failed to open authentication after session validation:', error);
     }
   },
   onValidationError: async (error, { restoreConnectDialog }) => {
-    console.warn('[Auth] Could not validate session after returning to the app:', error);
+    logger.warn('[Auth] Could not validate session after returning to the app:', error);
     dialogStore.connectDialog.sessionChecking = false;
     identityModalOpen = false;
     dialogStore.connectDialog.visible = false;
@@ -579,7 +580,7 @@ function beginResumeSessionValidation() {
 function handleVisibilityChange() {
   if (document.visibilityState === 'visible') {
     beginResumeSessionValidation().catch((error) => {
-      console.warn('[Auth] Failed to revalidate session after visibility change:', error);
+      logger.warn('[Auth] Failed to revalidate session after visibility change:', error);
     });
   }
 }
@@ -603,7 +604,7 @@ function initializeUI() {
 
   // Initialize auth asynchronously (don't block UI)
   void initializeAuth().catch((error) => {
-    console.error('[Auth] Unexpected error during authentication initialization:', error);
+    logger.error('[Auth] Unexpected error during authentication initialization:', error);
   });
 }
 
@@ -677,7 +678,7 @@ async function main() {
     
     globalThis.__VUE_APP__ = mountedApp;
   } catch (error) {
-    console.error('[VUE] Failed to mount App:', error);
+    logger.error('[VUE] Failed to mount App:', error);
     // Fall back to a generic message; error details stay in the console log above
     const appElement = document.getElementById('app');
     appElement.innerHTML = '';

@@ -1,13 +1,13 @@
 export function createSessionResumeHandler({
   auth,
-  onInitFailed = () => {},
+  onInitFailed = () => {/* empty */},
   isReady = () => true,
   isAuthModalOpen = () => false,
   getSessionGeneration = () => 0,
   isConnectDialogVisible = () => false,
   shouldRestoreConnectDialog = null,
-  onValidationStart = async () => {},
-  onAuthenticated = async () => {},
+  onValidationStart = async () => {/* empty */},
+  onAuthenticated = async () => {/* empty */},
   onUnauthenticated = async () => {/* empty */},
   onValidationError = async () => {/* empty */},
 }) {

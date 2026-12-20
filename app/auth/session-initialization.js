@@ -10,9 +10,9 @@ export function shouldValidateAuthLogin({ initializationComplete, handlingIdenti
 export function createSessionValidatedLoginHandler({
   auth,
   getSessionGeneration = () => 0,
-  onAuthenticated = async () => {},
-  onUnauthenticated = async () => {},
-  onValidationError = async () => {},
+  onAuthenticated = async () => {/* empty */},
+  onUnauthenticated = async () => {/* empty */},
+  onValidationError = async () => {/* empty */},
 }) {
   let loginGeneration = 0;
   return async function handleSessionValidatedLogin(eventUser) {

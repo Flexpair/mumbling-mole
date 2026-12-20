@@ -190,7 +190,7 @@ describe('Regression: BufferQueueNode initialization bug', () => {
         this._listeners[event].push(callback);
         return this;
       }),
-      emit: function(event, ...args) {
+      emit(event, ...args) {
         if (this._listeners[event]) {
           for (const callback of this._listeners[event]) {
             callback(...args);

@@ -4,6 +4,7 @@
  */
 
 import EventEmitter from 'node:events';
+import { logger } from '../utils/logger.js';
 
 /**
  * Wrapper classes for different audio buffer formats
@@ -200,9 +201,15 @@ class BufferQueueNode extends EventEmitter {
 
         // Listen for messages from the worklet
         this._workletNode.port.onmessage = (event) => {
-          const { type } = event.data;
+          const { type, count } = event.data;
           if (type === 'close') {
             this.emit('close');
+          } else if (type === 'dropped') {
+            logger.warn(
+              '[PlaybackBuffer] Queue full - dropped',
+              count,
+              'packets. Consider network quality or increasing MAX_QUEUE_SIZE.'
+            );
           } else if (type === 'closed') {
             // Worklet confirmed shutdown
           }
@@ -212,7 +219,7 @@ class BufferQueueNode extends EventEmitter {
         this.emit('ready');
       } catch (error) {
         this._initializationError = error;
-        console.error('[BufferQueueNode] Failed to initialize AudioWorklet:', error);
+        logger.error('[BufferQueueNode] Failed to initialize AudioWorklet:', error);
         this._reportError(error);
         throw error;
       } finally {

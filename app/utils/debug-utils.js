@@ -2,6 +2,8 @@
  * Shared debug utilities for Vue composables
  */
 
+import { logger } from './logger.js';
+
 /**
  * Conditional debug logger for voice/audio debugging
  * Controlled by ?debug-audio URL parameter (sets globalThis.MUMBLE_DEBUG_AUDIO)
@@ -10,6 +12,6 @@
  */
 export function debugLog(tag, ...args) {
   if (globalThis.MUMBLE_DEBUG_AUDIO) {
-    console.log(tag, ...args);
+    logger.log(tag, ...args);
   }
 }

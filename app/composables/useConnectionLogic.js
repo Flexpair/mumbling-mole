@@ -16,6 +16,7 @@ import {
   isConnectionAttemptCurrent,
 } from './connectionAttempt.js';
 import { logoutForReauthentication } from './useAuthLogout.js';
+import { logger } from '../utils/logger.js';
 
 const CONNECTION_CANCELLED_CODES = new Set([
   'CONNECTION_ATTEMPT_SUPERSEDED',
@@ -93,7 +94,7 @@ export function useConnectionLogic({ auth } = {}) {
       identity = await auth.getCurrentUser();
     } catch (error) {
       if (!isConnectionAttemptCurrent(attempt)) return false;
-      console.error('[useConnectionLogic] Failed to read authentication session:', error);
+      logger.error('[useConnectionLogic] Failed to read authentication session:', error);
       _handleConnectionFailure(error, null, attempt);
       return false;
     }
@@ -116,7 +117,7 @@ export function useConnectionLogic({ auth } = {}) {
       return { serverCredentials, accessToken: token };
     } catch (error) {
       if (!isConnectionAttemptCurrent(attempt) || isConnectionCancellation(error)) return null;
-      console.error('[useConnectionLogic] Failed to fetch credentials:', error);
+      logger.error('[useConnectionLogic] Failed to fetch credentials:', error);
       if (error?.status === 401 || error?.message === 'No access token available') {
         await _requestLogin({ logout: true, attempt });
       } else {
@@ -154,7 +155,7 @@ export function useConnectionLogic({ auth } = {}) {
 
     // Auth check
     if (!auth) {
-      console.error('[useConnectionLogic] Auth provider not available');
+      logger.error('[useConnectionLogic] Auth provider not available');
       dialogStore.showErrorDialog({
         type: 'generic',
         reason: 'Authentication system not initialized. Please refresh the page.',
@@ -304,7 +305,7 @@ export function useConnectionLogic({ auth } = {}) {
     if (isConnectionCancellation(error) || !isConnectionAttemptCurrent(attempt)) return;
 
     _resetConnection();
-    console.error('Connection failed:', error);
+    logger.error('Connection failed:', error);
     dialogStore.showErrorDialog(error, connectionParams);
   }
 
@@ -320,7 +321,7 @@ export function useConnectionLogic({ auth } = {}) {
         if (!await logoutForReauthentication(auth)) return;
         if (!isConnectionAttemptCurrent(loginAttempt)) return;
       } catch (error) {
-        console.error('[useConnectionLogic] Failed to clear authentication session:', error);
+        logger.error('[useConnectionLogic] Failed to clear authentication session:', error);
       }
     }
 
@@ -328,7 +329,7 @@ export function useConnectionLogic({ auth } = {}) {
       if (!isConnectionAttemptCurrent(loginAttempt)) return;
       await auth.openAuth('login');
     } catch (error) {
-      console.error('[useConnectionLogic] Failed to open authentication:', error);
+      logger.error('[useConnectionLogic] Failed to open authentication:', error);
     }
   }
 
@@ -342,7 +343,7 @@ export function useConnectionLogic({ auth } = {}) {
         uiStore
       );
     } catch (error) {
-      console.error('[useConnectionLogic] Failed to start Guacamole frame:', error);
+      logger.error('[useConnectionLogic] Failed to start Guacamole frame:', error);
     }
   }
 

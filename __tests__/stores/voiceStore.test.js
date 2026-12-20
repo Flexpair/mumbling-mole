@@ -9,28 +9,10 @@
  */
 
 import { jest } from '@jest/globals';
+import { createStoreVueMock } from '../helpers/vue-mock.js';
 
 // Mock Vue reactivity
-jest.unstable_mockModule('vue', () => ({
-  ref: (val) => ({
-    _val: val,
-    get value() { return this._val; },
-    set value(v) { this._val = v; },
-    __v_isRef: true
-  }),
-  shallowRef: (val) => ({
-    _val: val,
-    get value() { return this._val; },
-    set value(v) { this._val = v; },
-    __v_isRef: true
-  }),
-  watch: jest.fn(() => () => {}),
-  computed: (fn) => ({ value: typeof fn === 'function' ? fn() : fn.get() }),
-  markRaw: (o) => o,
-  nextTick: async () => {},
-  effectScope: () => ({ active: true, run: fn => fn(), stop: () => {} }),
-  getCurrentScope: () => null
-}));
+jest.unstable_mockModule('vue', () => createStoreVueMock());
 
 // Mock Pinia
 jest.unstable_mockModule('pinia', () => ({

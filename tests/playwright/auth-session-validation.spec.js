@@ -486,7 +486,7 @@ test.describe('Identity session validation', () => {
     expect(credentialsRequests).toBe(0);
     await page.evaluate(() => {
       globalThis.mumbleUi.audio.initializeAudioContext = async () => ({ sampleRate: 48000 });
-      globalThis.mumbleUi.voice.setupVoiceForConnection = async () => {};
+      globalThis.mumbleUi.voice.setupVoiceForConnection = async () => {/* empty */};
     });
     await page.route('**/api/credentials', route => route.fulfill({
       status: 200,

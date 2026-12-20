@@ -6,6 +6,7 @@
  */
 
 import { ref } from 'vue';
+import { logger } from '../utils/logger.js';
 
 /**
  * Announce a message to screen readers via ARIA live region
@@ -15,7 +16,7 @@ import { ref } from 'vue';
 export function announceToScreenReader(message, priority = 'polite') {
   const announcer = document.getElementById('a11y-announcer');
   if (!announcer) {
-    console.warn('[A11y] Announcer element not found');
+    logger.warn('[A11y] Announcer element not found');
     return;
   }
   

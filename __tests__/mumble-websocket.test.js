@@ -13,7 +13,7 @@ describe('mumble-websocket', () => {
   beforeAll(async () => {
     // Mock websocket-stream module
     mockWs = {
-      on: jest.fn(function(event, handler) {
+      on: jest.fn(function on(event, handler) {
         this._handlers = this._handlers || {};
         this._handlers[event] = handler;
         return this;
@@ -292,7 +292,7 @@ describe('mumble-websocket', () => {
         return this;
       });
       
-      mockWs2.on = jest.fn(function(event, handler) {
+      mockWs2.on = jest.fn(function on(event, handler) {
         this._handlers[event] = handler;
         return this;
       });

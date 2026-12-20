@@ -38,13 +38,10 @@ registerProcessor('playback-buffer-processor', class extends AudioWorkletProcess
           this._queue.shift(); // Drop oldest packet
           this._droppedPackets++;
           
-          // Log warning every 100 drops (avoid console spam)
+          // Report every 100 drops (avoid console spam); the main thread logs it
+          // because worklet processors cannot import the application logger.
           if (this._droppedPackets % 100 === 0) {
-            console.warn(
-              '[PlaybackBuffer] Queue full - dropped',
-              this._droppedPackets,
-              'packets. Consider network quality or increasing MAX_QUEUE_SIZE.'
-            );
+            this.port.postMessage({ type: 'dropped', count: this._droppedPackets });
           }
         }
         

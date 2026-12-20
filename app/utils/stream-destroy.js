@@ -10,7 +10,7 @@
  * @param {(error?: Error) => void} [teardown] - Releases underlying resources
  * @returns {import('node:stream').Duplex} The same stream
  */
-export default function ensureDestroy(stream, teardown = () => {}) {
+export default function ensureDestroy(stream, teardown = () => {/* empty */}) {
   if (typeof stream.destroy === 'function') return stream;
 
   stream.destroy = (error) => {

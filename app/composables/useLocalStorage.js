@@ -27,6 +27,7 @@
  */
 
 import { ref, watch } from 'vue';
+import { logger } from '../utils/logger.js';
 
 /**
  * Create a reactive ref that syncs with localStorage
@@ -78,7 +79,7 @@ export function useLocalStorage(key, defaultValue, options = {}) {
       return defaultValue;
       
     } catch (error) {
-      console.warn('[useLocalStorage] Failed to read key "%s":', storageKey, error);
+      logger.warn('[useLocalStorage] Failed to read key "%s":', storageKey, error);
       return defaultValue;
     }
   };
@@ -91,7 +92,7 @@ export function useLocalStorage(key, defaultValue, options = {}) {
     try {
       globalThis.localStorage.setItem(storageKey, serialize(newValue));
     } catch (error) {
-      console.error('[useLocalStorage] Failed to write key "%s":', storageKey, error);
+      logger.error('[useLocalStorage] Failed to write key "%s":', storageKey, error);
     }
   }, { deep: isObject }); // Deep watch for objects/arrays
 
