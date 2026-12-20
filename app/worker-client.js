@@ -252,7 +252,7 @@ class WorkerBasedMumbleClient extends EventEmitter {
       return this._dummyClient.getActualBitrate(...args);
     };
     let _setAudioQuality = this.setAudioQuality;
-    this.setAudioQuality = function (...args) {
+    this.setAudioQuality = function setAudioQuality(...args) {
       this._dummyClient.setAudioQuality(...args);
       _setAudioQuality.call(this, ...args);
     };
