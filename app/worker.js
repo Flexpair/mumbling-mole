@@ -89,7 +89,7 @@ function pushProp(id, obj, prop, transform) {
   });
 }
 
-function setupOutboundVoice(voiceId, samplesPerPacket, stream, voiceTarget, clientId) {
+function setupOutboundVoice({ voiceId, samplesPerPacket, stream, voiceTarget, clientId }) {
   let resampler = new PassThrough();
   resampler.clientId = clientId;
 
@@ -503,7 +503,7 @@ function handleClientMessage(data) {
       let samplesPerPacket = payload.shift();
       let voiceTarget = payload[0];
       let stream = target.createVoiceStream(...payload);
-      setupOutboundVoice(voiceId, samplesPerPacket, stream, voiceTarget, clientId);
+      setupOutboundVoice({ voiceId, samplesPerPacket, stream, voiceTarget, clientId });
       return;
     }
     if (method === "disconnect") {
