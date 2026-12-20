@@ -366,7 +366,7 @@ describe('through2-lite', () => {
   });
 
   it('should allow pushing multiple items in transform', (done) => {
-    const stream = through2.obj(function(chunk, enc, cb) {
+    const stream = through2.obj(function pushChunkAndSuccessor(chunk, enc, cb) {
       this.push(chunk);
       this.push(chunk + 1);
       cb();

@@ -23,7 +23,7 @@
 export function createCachedInitWithCheck(checkCached, initFn) {
   let pendingPromise = null;
   
-  return async function(...args) {
+  return async function cachedInit(...args) {
     // Check if already initialized
     const cached = checkCached();
     if (cached) {

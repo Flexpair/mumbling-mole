@@ -217,6 +217,40 @@ describe('mumble-client Channel', () => {
         temporary: false
       });
     });
+
+    test('should report each field under its public name', () => {
+      const listener = jest.fn();
+      channel.on('update', listener);
+      const fields = {
+        name: 'Lobby',
+        description: 'Welcome',
+        descriptionHash: 'hash456',
+        temporary: true,
+        position: 7,
+        maxUsers: 25
+      };
+
+      channel._update(fields);
+
+      expect(listener.mock.calls[0][0]).toStrictEqual(fields);
+      for (const [field, value] of Object.entries(fields)) {
+        expect(channel[field]).toBe(value);
+      }
+    });
+
+    test('should leave fields missing from the message untouched', () => {
+      channel._update({ name: 'Lobby', descriptionHash: 'hash123' });
+      channel._haveRequestedDescription = true;
+      const listener = jest.fn();
+      channel.on('update', listener);
+
+      channel._update({ name: null, position: 2 });
+
+      expect(listener.mock.calls[0][0]).toStrictEqual({ position: 2 });
+      expect(channel.name).toBe('Lobby');
+      expect(channel.descriptionHash).toBe('hash123');
+      expect(channel._haveRequestedDescription).toBe(true);
+    });
   });
 
   describe('Links Management', () => {

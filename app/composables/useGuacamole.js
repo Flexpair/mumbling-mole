@@ -61,18 +61,18 @@ export function buildGuacamoleSource(username, password) {
 
 /**
  * Start the independent Guacamole iframe for an authorized user.
- * @param {string} guac_login
+ * @param {string} guacLogin
  * @param {string} password
  * @param {Object} uiStore
  * @returns {boolean}
  */
-export function startGuacamoleFrame(guac_login, password, uiStore) {
+export function startGuacamoleFrame(guacLogin, password, uiStore) {
   if (!uiStore.guacamoleFrame) {
     console.warn('[Guacamole] Frame is not registered');
     return false;
   }
 
-  uiStore.guacamoleFrame.start(guac_login, password);
+  uiStore.guacamoleFrame.start(guacLogin, password);
   uiStore.guacamoleFrame.show();
   return true;
 }

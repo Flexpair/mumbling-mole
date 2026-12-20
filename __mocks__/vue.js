@@ -65,7 +65,7 @@ export function effectScope(detached) {
     run: null,
     stop: null,
   };
-  scope.run = function(fn) {
+  scope.run = function run(fn) {
     const prev = currentScope;
     currentScope = scope;
     try {
@@ -74,7 +74,7 @@ export function effectScope(detached) {
       currentScope = prev;
     }
   };
-  scope.stop = function() {
+  scope.stop = function stop() {
     scope.active = false;
   };
   return scope;

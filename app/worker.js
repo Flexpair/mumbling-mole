@@ -89,7 +89,7 @@ function pushProp(id, obj, prop, transform) {
   });
 }
 
-function setupOutboundVoice(voiceId, samplesPerPacket, stream, voiceTarget, clientId) {
+function setupOutboundVoice({ voiceId, samplesPerPacket, stream, voiceTarget, clientId }) {
   let resampler = new PassThrough();
   resampler.clientId = clientId;
 
@@ -259,15 +259,15 @@ function findRootChannel(channels) {
 
 // Client state initialization manager - handles deferred initialization of client state
 class ClientInitializer {
-  constructor(id, client, ROOT_CHECK_INTERVAL_MS, ROOT_CHECK_MAX_COUNT, ROOT_CHECK_TIMEOUT_SECONDS) {
+  constructor(id, client, rootCheckIntervalMs, rootCheckMaxCount) {
     this.id = id;
     this.client = client;
     this.initialized = false;
     this.tempRootChannel = null;
     this.rootCheckInterval = null;
-    this.ROOT_CHECK_INTERVAL_MS = ROOT_CHECK_INTERVAL_MS;
-    this.ROOT_CHECK_MAX_COUNT = ROOT_CHECK_MAX_COUNT;
-    this.ROOT_CHECK_TIMEOUT_SECONDS = ROOT_CHECK_TIMEOUT_SECONDS;
+    this.rootCheckIntervalMs = rootCheckIntervalMs;
+    this.rootCheckMaxCount = rootCheckMaxCount;
+    this.rootCheckTimeoutSeconds = (rootCheckMaxCount * rootCheckIntervalMs) / 1000;
   }
 
   initialize() {
@@ -329,18 +329,18 @@ class ClientInitializer {
         return;
       }
       
-      if (this.client.root || checkCount > this.ROOT_CHECK_MAX_COUNT) {
+      if (this.client.root || checkCount > this.rootCheckMaxCount) {
         clearInterval(this.rootCheckInterval);
         this.rootCheckInterval = null;
         if (this.client.root) {
           this.initialize();
         } else {
           console.warn(
-            `[WORKER] Failed to initialize: root channel not found after ${this.ROOT_CHECK_TIMEOUT_SECONDS}s`
+            `[WORKER] Failed to initialize: root channel not found after ${this.rootCheckTimeoutSeconds}s`
           );
         }
       }
-    }, this.ROOT_CHECK_INTERVAL_MS);
+    }, this.rootCheckIntervalMs);
   }
 
   attachEventListeners() {
@@ -380,7 +380,6 @@ function _registerClientStatsMonitors(id, client) {
 function setupClient(id, client) {
   const ROOT_CHECK_INTERVAL_MS = 500;
   const ROOT_CHECK_MAX_COUNT = 20;
-  const ROOT_CHECK_TIMEOUT_SECONDS = (ROOT_CHECK_MAX_COUNT * ROOT_CHECK_INTERVAL_MS) / 1000;
   
   id = { client: id };
 
@@ -392,8 +391,7 @@ function setupClient(id, client) {
     id,
     client,
     ROOT_CHECK_INTERVAL_MS,
-    ROOT_CHECK_MAX_COUNT,
-    ROOT_CHECK_TIMEOUT_SECONDS
+    ROOT_CHECK_MAX_COUNT
   );
   
   client.on("disconnected", () => {
@@ -505,7 +503,7 @@ function handleClientMessage(data) {
       let samplesPerPacket = payload.shift();
       let voiceTarget = payload[0];
       let stream = target.createVoiceStream(...payload);
-      setupOutboundVoice(voiceId, samplesPerPacket, stream, voiceTarget, clientId);
+      setupOutboundVoice({ voiceId, samplesPerPacket, stream, voiceTarget, clientId });
       return;
     }
     if (method === "disconnect") {

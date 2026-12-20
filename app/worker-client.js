@@ -220,12 +220,10 @@ class WorkerBasedMumbleClient extends EventEmitter {
 
     connector._addCall(this, "createVoiceStream", id);
     let _createVoiceStream = this.createVoiceStream;
-    this.createVoiceStream = function () {
+    this.createVoiceStream = function createVoiceStream(...args) {
       let voiceId = connector._nextVoiceId++;
 
-      let args = Array.from(arguments);
-      args.unshift(voiceId);
-      _createVoiceStream.call(this, ...args);
+      _createVoiceStream.call(this, voiceId, ...args);
 
       return new Writable({
         write(chunk, encoding, callback) {
@@ -247,14 +245,14 @@ class WorkerBasedMumbleClient extends EventEmitter {
 
     // Dummy client used for bandwidth calculations
     this._dummyClient = new MumbleClient({ username: "dummy" });
-    this.getMaxBitrate = function (...args) {
+    this.getMaxBitrate = function getMaxBitrate(...args) {
       return this._dummyClient.getMaxBitrate(...args);
     };
-    this.getActualBitrate = function (...args) {
+    this.getActualBitrate = function getActualBitrate(...args) {
       return this._dummyClient.getActualBitrate(...args);
     };
     let _setAudioQuality = this.setAudioQuality;
-    this.setAudioQuality = function (...args) {
+    this.setAudioQuality = function setAudioQuality(...args) {
       this._dummyClient.setAudioQuality(...args);
       _setAudioQuality.call(this, ...args);
     };

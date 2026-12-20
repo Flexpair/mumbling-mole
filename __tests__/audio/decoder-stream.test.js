@@ -60,9 +60,10 @@ describe('DecoderStream - Initialization', () => {
     const mockWorker = new MockWorker();
     mockPool.get.mockReturnValue(mockWorker);
     
-    new DecoderStream();
+    const stream = new DecoderStream();
     
     expect(mockPool.get).toHaveBeenCalled();
+    expect(stream._worker).toBe(mockWorker);
   });
 
   test('initializes stream state flags', () => {

@@ -5,7 +5,7 @@
  */
 import crypto from 'node:crypto';
 import { describe, it, expect, beforeEach } from '@jest/globals';
-import UdpCrypt, { BLOCK_SIZE } from '../../app/mumble-streams/udp-crypto.js';
+import UdpCrypt, { BLOCK_SIZE, ocbEncrypt, ocbDecrypt } from '../../app/mumble-streams/udp-crypto.js';
 
 describe('UdpCrypt', () => {
   let crypt;
@@ -162,6 +162,20 @@ describe('UdpCrypt', () => {
       expect(crypt.getDecryptIV()[1]).toBe(1); // Carry
     });
 
+    it('should propagate the carry through saturated bytes on the in-order 255 to 0 rollover', () => {
+      crypt.setDecryptIV(Buffer.from([255, 255, 255, 7, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0]));
+      const result = crypt._handleIVUpdate(0);
+      expect(result).toBe(true);
+      expect(crypt.getDecryptIV()).toEqual(Buffer.from([0, 0, 0, 8, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0]));
+    });
+
+    it('should wrap every byte of a saturated IV on the in-order 255 to 0 rollover', () => {
+      crypt.setDecryptIV(Buffer.alloc(BLOCK_SIZE, 255));
+      const result = crypt._handleIVUpdate(0);
+      expect(result).toBe(true);
+      expect(crypt.getDecryptIV()).toEqual(Buffer.alloc(BLOCK_SIZE));
+    });
+
     it('should return false when ivbyte equals current', () => {
       const result = crypt._handleIVUpdate(10);
       expect(result).toBe(false);
@@ -200,11 +214,22 @@ describe('UdpCrypt', () => {
     });
 
     it('should handle underflow with borrow', () => {
-      // When [0] is 0, it becomes 255, and continues to check further bytes
-      crypt.setDecryptIV(Buffer.from([0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0]));
+      // When [0] is 0, it becomes 255 and the next non-zero byte is decremented
+      crypt.setDecryptIV(Buffer.from([0, 5, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0]));
       crypt._decrementIV();
-      // After underflow, first byte becomes 255
-      expect(crypt.getDecryptIV()[0]).toBe(255);
+      expect(crypt.getDecryptIV()).toEqual(Buffer.from([255, 4, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0]));
+    });
+
+    it('should wrap every byte when the IV is zero', () => {
+      crypt.setDecryptIV(Buffer.alloc(BLOCK_SIZE));
+      crypt._decrementIV();
+      expect(crypt.getDecryptIV()).toEqual(Buffer.alloc(BLOCK_SIZE, 255));
+    });
+
+    it('should not borrow when the first byte is non-zero', () => {
+      crypt.setDecryptIV(Buffer.from([5, 0, 9, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0]));
+      crypt._decrementIV();
+      expect(crypt.getDecryptIV()).toEqual(Buffer.from([4, 0, 9, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0]));
     });
   });
 
@@ -569,6 +594,32 @@ describe('UdpCrypt OCB2 XEX* countermeasures (https://eprint.iacr.org/2019/311)'
       const plainText = Buffer.alloc(length, 0x5a);
       expect(receiver.decrypt(sender.encrypt(plainText))).toEqual(plainText);
     }
+  });
+});
+
+describe('ocbDecrypt()', () => {
+  // OCB2 round-trips over any block permutation, so inverse byte rotations stand in
+  // for AES. They differ from each other, so swapped callbacks fail the round trip.
+  const rotateLeft = (block) => Buffer.concat([block.subarray(1), block.subarray(0, 1)]);
+  const rotateRight = (block) => Buffer.concat([block.subarray(-1), block.subarray(0, -1)]);
+
+  it('decrypts into plainText from named arguments and returns the encryption tag', () => {
+    const nonce = Buffer.from('00112233445566778899aabbccddeeff', 'hex');
+    const message = Buffer.from(Array.from({ length: 40 }, (_, i) => i));
+    const cipherText = Buffer.alloc(message.length);
+    const tag = ocbEncrypt(message, cipherText, nonce, rotateLeft);
+    const plainText = Buffer.alloc(message.length);
+
+    const decryptedTag = ocbDecrypt({
+      cipherText,
+      plainText,
+      nonce,
+      aesEncrypt: rotateLeft,
+      aesDecrypt: rotateRight
+    });
+
+    expect(decryptedTag).toEqual(tag);
+    expect(plainText).toEqual(message);
   });
 });
 

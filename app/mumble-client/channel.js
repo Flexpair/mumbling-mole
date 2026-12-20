@@ -21,11 +21,11 @@ class Channel extends EventEmitter {
     this.emit('remove')
   }
 
-  _updateField (msg, msgKey, changeKey, privateKey, invalidateCallback) {
-    if (msg[msgKey] != null) {
-      this[privateKey] = msg[msgKey]
+  _updateField (msg, field, invalidateCallback) {
+    if (msg[field] != null) {
+      this[`_${field}`] = msg[field]
       if (invalidateCallback) invalidateCallback.call(this)
-      return { [changeKey]: msg[msgKey] }
+      return { [field]: msg[field] }
     }
     return {}
   }
@@ -51,12 +51,12 @@ class Channel extends EventEmitter {
   _update (msg) {
     const changes = {}
     Object.assign(changes,
-      this._updateField(msg, 'name', 'name', '_name'),
-      this._updateField(msg, 'description', 'description', '_description'),
-      this._updateField(msg, 'descriptionHash', 'descriptionHash', '_descriptionHash', () => { this._haveRequestedDescription = false }),
-      this._updateField(msg, 'temporary', 'temporary', '_temporary'),
-      this._updateField(msg, 'position', 'position', '_position'),
-      this._updateField(msg, 'maxUsers', 'maxUsers', '_maxUsers')
+      this._updateField(msg, 'name'),
+      this._updateField(msg, 'description'),
+      this._updateField(msg, 'descriptionHash', () => { this._haveRequestedDescription = false }),
+      this._updateField(msg, 'temporary'),
+      this._updateField(msg, 'position'),
+      this._updateField(msg, 'maxUsers')
     )
     this._updateLinks(msg, changes)
     if (msg.parent != null) {

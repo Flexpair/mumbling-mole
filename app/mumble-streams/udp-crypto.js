@@ -26,7 +26,7 @@ class UdpCrypt {
   }
 
   setKey(key) {
-    if (key.length != BLOCK_SIZE) {
+    if (key.length !== BLOCK_SIZE) {
       throw new Error('key must be exactly ' + BLOCK_SIZE + ' bytes');
     }
     this._key = key;
@@ -40,7 +40,7 @@ class UdpCrypt {
   }
 
   setEncryptIV(encryptIV) {
-    if (encryptIV.length != BLOCK_SIZE) {
+    if (encryptIV.length !== BLOCK_SIZE) {
       throw new Error('encryptIV must be exactly ' + BLOCK_SIZE + ' bytes');
     }
     this._encryptIV = encryptIV;
@@ -62,7 +62,7 @@ class UdpCrypt {
   encrypt(plainText) {
     // First, increase our IV
     for (let i = 0; i < BLOCK_SIZE; i++) {
-      if (++this._encryptIV[i] == 256) {
+      if (++this._encryptIV[i] === 256) {
         this._encryptIV[i] = 0;
       } else {
         break;
@@ -92,7 +92,7 @@ class UdpCrypt {
     } else if (ivbyte < this._decryptIV[0]) {
       this._decryptIV[0] = ivbyte;
       for (let i = 1; i < BLOCK_SIZE; i++) {
-        if (++this._decryptIV[i] == 256) {
+        if (++this._decryptIV[i] === 256) {
           this._decryptIV[i] = 0;
         } else {
           break;
@@ -115,9 +115,10 @@ class UdpCrypt {
 
   _decrementIV() {
     for (let i = 0; i < BLOCK_SIZE; i++) {
-      if (this._decryptIV[i]-- == -1) {
+      if (this._decryptIV[i] === 0) {
         this._decryptIV[i] = 255;
       } else {
+        this._decryptIV[i] = this._decryptIV[i] - 1;
         break;
       }
     }
@@ -310,6 +311,16 @@ function ocbEncrypt(plainText, cipherText, nonce, aesEncrypt) {
   return tag;
 }
 
+/**
+ * Decrypts an OCB2 packet body into plainText. The caller must verify the returned tag.
+ * @param {object} params
+ * @param {Buffer} params.cipherText - Encrypted packet body, without the 4-byte header
+ * @param {Buffer} params.plainText - Output buffer, the same length as cipherText
+ * @param {Buffer} params.nonce - 16-byte decrypt IV
+ * @param {(block: Buffer) => Buffer} params.aesEncrypt - AES-128 block encryption
+ * @param {(block: Buffer) => Buffer} params.aesDecrypt - AES-128 block decryption
+ * @returns {Buffer|null} The 16-byte tag, or null if the final block is forged
+ */
 function ocbDecrypt({ cipherText, plainText, nonce, aesEncrypt, aesDecrypt }) {
   const checksum = Buffer.alloc(BLOCK_SIZE);
   let tmp = Buffer.alloc(BLOCK_SIZE);

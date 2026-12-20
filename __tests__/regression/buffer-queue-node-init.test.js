@@ -19,7 +19,7 @@ import { createPinia, setActivePinia } from 'pinia';
 let mockBufferQueueNodeInstance = null;
 let mockInitializeCalled = false;
 
-const MockBufferQueueNode = jest.fn(function(options) {
+const MockBufferQueueNode = jest.fn(function createMockBufferQueueNode(options) {
   // Create instance object without using 'this' assignment
   const instance = {
     options,
@@ -170,7 +170,7 @@ describe('Regression: BufferQueueNode initialization bug', () => {
         mockUser._listeners[event].push(callback);
         return mockUser;
       }),
-      emit: function(event, ...args) {
+      emit(event, ...args) {
         if (this._listeners[event]) {
           for (const callback of this._listeners[event]) {
             callback(...args);
@@ -183,7 +183,7 @@ describe('Regression: BufferQueueNode initialization bug', () => {
     // Create mock voice stream
     mockStream = {
       _listeners: {},
-      on: jest.fn(function(event, callback) {
+      on: jest.fn(function addStreamListener(event, callback) {
         if (!this._listeners[event]) {
           this._listeners[event] = [];
         }
@@ -253,7 +253,7 @@ describe('Regression: BufferQueueNode initialization bug', () => {
   
   test('Voice stream handler should abort if BufferQueueNode.initialize() fails', async () => {
     // Setup with initialize() that throws error
-    MockBufferQueueNode.mockImplementationOnce(function(options) {
+    MockBufferQueueNode.mockImplementationOnce(function createFailingBufferQueueNode(options) {
       const instance = {
         options,
         _isReady: false,

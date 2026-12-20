@@ -18,16 +18,16 @@ describe('mumble-websocket', () => {
         this._handlers[event] = handler;
         return this;
       }),
-      once: jest.fn(function(event, handler) {
+      once: jest.fn(function once(event, handler) {
         return this.on(event, handler);
       }),
-      removeListener: jest.fn(function(event, handler) {
+      removeListener: jest.fn(function removeListener(event, handler) {
         if (this._handlers?.[event] === handler) {
           delete this._handlers[event];
         }
         return this;
       }),
-      _trigger: function(event, ...args) {
+      _trigger(event, ...args) {
         this._handlers?.[event]?.(...args);
       },
       destroy: jest.fn(),
@@ -287,7 +287,7 @@ describe('mumble-websocket', () => {
       const mockWs1 = { ...mockWs, _handlers: {} };
       const mockWs2 = { ...mockWs, _handlers: {} };
       
-      mockWs1.on = jest.fn(function(event, handler) {
+      mockWs1.on = jest.fn(function registerMockWs1Handler(event, handler) {
         this._handlers[event] = handler;
         return this;
       });

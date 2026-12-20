@@ -8,8 +8,8 @@ export function createSessionResumeHandler({
   shouldRestoreConnectDialog = null,
   onValidationStart = async () => {},
   onAuthenticated = async () => {},
-  onUnauthenticated = async () => {},
-  onValidationError = async () => {},
+  onUnauthenticated = async () => {/* empty */},
+  onValidationError = async () => {/* empty */},
 }) {
   let inFlightCheck = null;
   let inFlightGeneration = null;

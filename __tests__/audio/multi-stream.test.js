@@ -11,7 +11,7 @@ import { safeStoreToRefs } from '../helpers/safeStoreToRefs.js';
 
 // Mock BufferQueueNode before imports
 const mockBufferQueueNodeInstances = [];
-const mockBufferQueueNode = jest.fn().mockImplementation(function(config) {
+const mockBufferQueueNode = jest.fn().mockImplementation(function MockBufferQueueNode(config) {
   const instance = {
     initialize: jest.fn().mockResolvedValue(undefined),
     connect: jest.fn(),
@@ -158,7 +158,7 @@ function createMockUser(id, name) {
 function createMockVoiceStream() {
   const eventHandlers = new Map();
   const stream = {
-    on: jest.fn(function(event, handler) {
+    on: jest.fn(function registerStreamHandler(event, handler) {
       if (!eventHandlers.has(event)) {
         eventHandlers.set(event, []);
       }
