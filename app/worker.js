@@ -330,7 +330,7 @@ class ClientInitializer {
         return;
       }
       
-if (this.client.root || checkCount >= ROOT_CHECK_MAX_COUNT) {
+      if (this.client.root || checkCount >= ROOT_CHECK_MAX_COUNT) {
         clearInterval(this.rootCheckInterval);
         this.rootCheckInterval = null;
         if (this.client.root) {
