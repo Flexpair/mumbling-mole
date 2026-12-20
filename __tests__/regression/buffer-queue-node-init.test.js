@@ -19,7 +19,7 @@ import { createPinia, setActivePinia } from 'pinia';
 let mockBufferQueueNodeInstance = null;
 let mockInitializeCalled = false;
 
-const MockBufferQueueNode = jest.fn(function(options) {
+const MockBufferQueueNode = jest.fn(function createMockBufferQueueNode(options) {
   // Create instance object without using 'this' assignment
   const instance = {
     options,
