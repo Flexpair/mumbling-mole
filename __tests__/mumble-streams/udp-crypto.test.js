@@ -4,7 +4,7 @@
  * Tests for the UDP encryption/decryption used in Mumble protocol
  */
 import crypto from 'node:crypto';
-import { describe, it, expect, beforeEach } from '@jest/globals';
+import { describe, it, expect, beforeEach, afterEach, jest } from '@jest/globals';
 import UdpCrypt, { BLOCK_SIZE, ocbEncrypt, ocbDecrypt } from '../../app/mumble-streams/udp-crypto.js';
 
 describe('UdpCrypt', () => {
@@ -615,11 +615,45 @@ describe('ocbDecrypt()', () => {
       plainText,
       nonce,
       aesEncrypt: rotateLeft,
-      aesDecrypt: rotateRight
+      xexDecrypt: (block, offset) => xor(rotateRight(xor(block, offset)), offset)
     });
 
     expect(decryptedTag).toEqual(tag);
     expect(plainText).toEqual(message);
+  });
+});
+
+describe('UdpCrypt decryption block cipher usage', () => {
+  const key = Buffer.from('000102030405060708090a0b0c0d0e0f', 'hex');
+
+  afterEach(() => {
+    jest.restoreAllMocks();
+  });
+
+  it('decrypts full blocks with AES-CBC using each block\'s distinct OCB offset as the IV, never ECB', () => {
+    const sender = new UdpCrypt();
+    sender.setKey(key);
+    sender.setEncryptIV(Buffer.alloc(BLOCK_SIZE));
+    const receiver = new UdpCrypt({ good: 0, late: 0, lost: 0 });
+    receiver.setKey(key);
+    receiver.setDecryptIV(Buffer.alloc(BLOCK_SIZE));
+    const plainText = Buffer.from(Array.from({ length: 3 * BLOCK_SIZE + 4 }, (_, i) => i));
+    const packet = sender.encrypt(plainText);
+    const realCreateDecipheriv = crypto.createDecipheriv;
+    const deciphers = [];
+    // The OCB offset buffer is updated in place, so record each IV as it was at the call.
+    jest.spyOn(crypto, 'createDecipheriv').mockImplementation((algorithm, cipherKey, iv, options) => {
+      deciphers.push({ algorithm, iv: iv && Buffer.from(iv) });
+      return realCreateDecipheriv(algorithm, cipherKey, iv, options);
+    });
+
+    expect(receiver.decrypt(packet)).toEqual(plainText);
+
+    expect(deciphers.map(({ algorithm }) => algorithm)).toEqual(Array(3).fill('aes-128-cbc'));
+    for (const { iv } of deciphers) {
+      expect(iv).toHaveLength(BLOCK_SIZE);
+    }
+    expect(new Set(deciphers.map(({ iv }) => iv.toString('hex'))).size).toBe(3);
   });
 });
 
