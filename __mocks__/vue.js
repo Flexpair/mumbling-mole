@@ -65,7 +65,7 @@ export function effectScope(detached) {
     run: null,
     stop: null,
   };
-  scope.run = function(fn) {
+  scope.run = function run(fn) {
     const prev = currentScope;
     currentScope = scope;
     try {
@@ -74,7 +74,7 @@ export function effectScope(detached) {
       currentScope = prev;
     }
   };
-  scope.stop = function() {
+  scope.stop = function stop() {
     scope.active = false;
   };
   return scope;
@@ -108,7 +108,7 @@ export function computed(getter) {
 // Watch implementation for tests
 export function watch(source, callback, options) {
   // Return cleanup function
-  return () => {};
+  return () => {/* empty */};
 }
 
 // onWatcherCleanup for Vue 3.5+ - registers cleanup callback inside watch
@@ -122,18 +122,18 @@ export function watchEffect(effect, options) {
   // Run effect once immediately
   effect();
   // Return cleanup function
-  return () => {};
+  return () => {/* empty */};
 }
 
 // Lifecycle hooks (no-ops in tests)
 export function onMounted(hook) {
   // No-op in tests - no component is ever mounted (getCurrentInstance() is null), so the hook never runs
 }
-export function onBeforeMount(hook) {}
-export function onBeforeUnmount(hook) {}
-export function onUnmounted(hook) {}
-export function onUpdated(hook) {}
-export function onBeforeUpdate(hook) {}
+export function onBeforeMount(hook) {/* empty */}
+export function onBeforeUnmount(hook) {/* empty */}
+export function onUnmounted(hook) {/* empty */}
+export function onUpdated(hook) {/* empty */}
+export function onBeforeUpdate(hook) {/* empty */}
 
 // Provide/inject for dependency injection
 const injectMap = new Map();
@@ -214,7 +214,7 @@ export function isShallow(value) {
   return value?.__v_isShallow === true;
 }
 
-export function triggerRef() {}
+export function triggerRef() {/* empty */}
 
 // shallowRef helper
 export function shallowRef(value) {

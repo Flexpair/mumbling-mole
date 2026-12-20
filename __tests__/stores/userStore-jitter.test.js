@@ -1,4 +1,5 @@
 import { jest } from '@jest/globals';
+import { createVueApiStubs } from '../helpers/vue-mock.js';
 
 // Define Vue mock logic
 const watchers = new Map();
@@ -25,7 +26,7 @@ const mockWatch = (source, cb) => {
         watchers.set(source, []);
     }
     watchers.get(source).push(cb);
-    return () => {};
+    return () => {/* empty */};
 };
 
 const mockNextTick = () => Promise.resolve();
@@ -37,51 +38,9 @@ jest.unstable_mockModule('vue', () => ({
     watch: mockWatch,
     nextTick: mockNextTick,
     markRaw: mockMarkRaw,
-    reactive: (o) => {
-      // Simple proxy to handle ref unwrapping for Pinia
-      return new Proxy(o, {
-        get(target, prop, receiver) {
-          const val = target[prop];
-          return (val?.__v_isRef) ? val.value : val;
-        },
-        set(target, prop, value, receiver) {
-          const current = target[prop];
-          if (current?.__v_isRef) {
-            current.value = value;
-          } else {
-            target[prop] = value;
-          }
-          return true;
-        }
-      });
-    },
+    ...createVueApiStubs(),
     computed: (fn) => ({ value: fn() }),
-    effectScope: () => ({ active: true, run: fn => fn(), stop: () => {} }),
-    getCurrentScope: () => null,
-    onScopeDispose: () => {},
-    toRaw: (o) => o,
-    isRef: (r) => r?.__v_isRef === true,
-    toRef: (o, k) => ({ get value() { return o[k]; }, set value(v) { o[k] = v; }, __v_isRef: true }),
-    toRefs: (o) => {
-      const ret = {};
-      for (const k in o) ret[k] = { get value() { return o[k]; }, set value(v) { o[k] = v; }, __v_isRef: true };
-      return ret;
-    },
-    inject: () => {},
-    provide: () => {},
-    getCurrentInstance: () => null,
-    hasInjectionContext: () => false,
-    isReactive: () => false,
-    isReadonly: (r) => r?.__v_isReadonly === true,
-    isShallow: (r) => r?.__v_isShallow === true,
-    shallowRef: (v) => ({ value: v, __v_isRef: true, __v_isShallow: true }),
-    unref: (r) => r?.__v_isRef ? r.value : r,
-    triggerRef: () => {},
-    customRef: (factory) => {
-      const { get, set } = factory(() => {}, () => {});
-      return { get value() { return get(); }, set value(v) { set(v); }, __v_isRef: true };
-    },
-    onWatcherCleanup: () => {},
+    onWatcherCleanup: () => {/* empty */},
 }));
 
 // Import Vue (mocked)

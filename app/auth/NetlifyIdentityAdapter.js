@@ -1,5 +1,6 @@
 import AuthProvider from './AuthProvider.js';
 import { validateIdentitySession } from './identity-session.js';
+import { logger } from '../utils/logger.js';
 
 const IDENTITY_STORAGE_KEY = 'gotrue.user';
 
@@ -92,7 +93,7 @@ class NetlifyIdentityAdapter extends AuthProvider {
       try {
         globalThis.localStorage?.removeItem(IDENTITY_STORAGE_KEY);
       } catch (e) {
-        console.warn('[Auth] Could not clear stored session:', e);
+        logger.warn('[Auth] Could not clear stored session:', e);
       }
       globalThis.location.hash = globalThis.__savedIdentityHash;
       delete globalThis.__savedIdentityHash;
@@ -288,7 +289,7 @@ class NetlifyIdentityAdapter extends AuthProvider {
     try {
       this._clearStoredSession();
     } catch (error) {
-      console.warn('[Auth] Could not clear stored session:', error);
+      logger.warn('[Auth] Could not clear stored session:', error);
     }
 
     if (!this.netlifyIdentity?.store) return;

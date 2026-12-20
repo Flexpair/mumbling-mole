@@ -1,3 +1,5 @@
+import { logger } from '../utils/logger.js';
+
 const GUACAMOLE_SESSION_STORAGE_KEY = 'GUAC_AUTH_TOKEN';
 
 /**
@@ -11,7 +13,7 @@ export function clearGuacamoleSession(storage) {
     const sessionStorage = storage ?? globalThis.localStorage;
     sessionStorage?.removeItem(GUACAMOLE_SESSION_STORAGE_KEY);
   } catch (error) {
-    console.warn('[Guacamole] Could not clear stored session:', error);
+    logger.warn('[Guacamole] Could not clear stored session:', error);
   }
 }
 
@@ -35,13 +37,13 @@ export function revokeGuacamoleSession(storage, fetcher = globalThis.fetch) {
       keepalive: true,
     })).then(response => {
       if (!response.ok && response.status !== 401) {
-        console.warn('[Guacamole] Could not revoke server session:', response.status);
+        logger.warn('[Guacamole] Could not revoke server session:', response.status);
       }
     }).catch(error => {
-      console.warn('[Guacamole] Could not revoke server session:', error);
+      logger.warn('[Guacamole] Could not revoke server session:', error);
     });
   } catch (error) {
-    console.warn('[Guacamole] Could not revoke server session:', error);
+    logger.warn('[Guacamole] Could not revoke server session:', error);
     return Promise.resolve();
   }
 }
@@ -68,7 +70,7 @@ export function buildGuacamoleSource(username, password) {
  */
 export function startGuacamoleFrame(guacLogin, password, uiStore) {
   if (!uiStore.guacamoleFrame) {
-    console.warn('[Guacamole] Frame is not registered');
+    logger.warn('[Guacamole] Frame is not registered');
     return false;
   }
 

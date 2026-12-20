@@ -23,6 +23,12 @@
  */
 
 import { test, expect } from '@playwright/test';
+import { format } from 'node:util';
+
+// Progress and page diagnostics go straight to the worker's stdio streams,
+// which the Playwright reporter attaches to the test output.
+const log = (...args) => process.stdout.write(`${format(...args)}\n`);
+const logError = (...args) => process.stderr.write(`${format(...args)}\n`);
 
 // Test configuration
 const TEST_CONFIG = {
@@ -45,26 +51,26 @@ test.describe('Loopback Frequency Test', () => {
       const type = msg.type();
       const text = msg.text();
       if (type === 'error') {
-        console.error(`[PAGE ERROR] ${text}`);
+        logError(`[PAGE ERROR] ${text}`);
       } else if (type === 'warning') {
-        console.warn(`[PAGE WARN] ${text}`);
+        logError(`[PAGE WARN] ${text}`);
       } else {
-        console.log(`[PAGE ${type.toUpperCase()}] ${text}`);
+        log(`[PAGE ${type.toUpperCase()}] ${text}`);
       }
     });
     
     // Capture page errors
     page.on('pageerror', error => {
-      console.error(`[PAGE EXCEPTION] ${error.message}\n${error.stack}`);
+      logError(`[PAGE EXCEPTION] ${error.message}\n${error.stack}`);
     });
 
     // Capture network failures (404s, etc)
     page.on('requestfailed', request => {
-      console.error(`[NETWORK FAIL] ${request.url()} - ${request.failure().errorText}`);
+      logError(`[NETWORK FAIL] ${request.url()} - ${request.failure().errorText}`);
     });
     
     // Navigate to app with debug-audio for detailed audio pipeline logging
-    console.log('🌐 Navigating to application...');
+    log('🌐 Navigating to application...');
     
     await page.goto('/?debug-audio', { waitUntil: 'domcontentloaded', timeout: 30000 });
     await expect(page.locator('body')).toBeVisible();
@@ -76,7 +82,7 @@ test.describe('Loopback Frequency Test', () => {
       try {
         const isCodespacesInterstitial = /(?:app\.github\.dev|github\.dev)/i.test(page.url());
         if (!isCodespacesInterstitial) {
-          console.log('ℹ️  Not on a Codespaces forwarding URL; skipping interstitial handling');
+          log('ℹ️  Not on a Codespaces forwarding URL; skipping interstitial handling');
         } else {
           const continueButton = page
             .getByRole('button', { name: /open in browser/i })
@@ -84,21 +90,21 @@ test.describe('Loopback Frequency Test', () => {
             .first();
 
           if (await continueButton.isVisible({ timeout: 2000 }).catch(() => false)) {
-            console.log('✅ Found Codespaces interstitial action, clicking...');
+            log('✅ Found Codespaces interstitial action, clicking...');
             await continueButton.click();
             await expect(continueButton).toHaveCount(0, { timeout: 10000 });
-            console.log('✅ Passed Codespaces interstitial');
+            log('✅ Passed Codespaces interstitial');
           } else {
-            console.log('ℹ️  No Codespaces interstitial action button found');
+            log('ℹ️  No Codespaces interstitial action button found');
           }
         }
       } catch {
-        console.log('ℹ️  No Codespaces interstitial page detected');
+        log('ℹ️  No Codespaces interstitial page detected');
       }
     });
     
     // Handle Netlify Identity login
-    console.log('🔐 Checking for Netlify Identity login...');
+    log('🔐 Checking for Netlify Identity login...');
     const testEmail = process.env.PLAYWRIGHT_TEST_EMAIL;
     const testPassword = process.env.PLAYWRIGHT_TEST_PASSWORD;
     
@@ -113,13 +119,13 @@ test.describe('Loopback Frequency Test', () => {
       const iframeSelector = 'iframe[title="Netlify identity widget"]';
       // Use 'attached' instead of 'visible' since iframe visibility can be tricky
       await page.waitForSelector(iframeSelector, { state: 'attached', timeout: 10000 });
-      console.log('✅ Found Netlify Identity iframe');
+      log('✅ Found Netlify Identity iframe');
       
       // Try the last iframe first (the one with actual content)
       let loginFrame = page.frameLocator(iframeSelector).nth(-1);
       let loginTab = loginFrame.getByRole('button', { name: 'Log in' }).first();
       
-      console.log('⏳ Waiting for Netlify Identity iframe content...');
+      log('⏳ Waiting for Netlify Identity iframe content...');
       try {
         await expect(loginTab).toBeVisible({ timeout: 5000 });
       } catch {
@@ -130,18 +136,18 @@ test.describe('Loopback Frequency Test', () => {
           await expect(loginTab).toBeVisible({ timeout: 10000 });
         });
       }
-      console.log('✅ Found Netlify Identity iframe with content');
+      log('✅ Found Netlify Identity iframe with content');
       
       // Click "Log in" tab (it shows Sign up by default)
       await loginTab.click();
-      console.log('📋 Clicked Log in tab');
+      log('📋 Clicked Log in tab');
       
       // Wait for email input to be visible (form switched to login mode)
       // Note: Netlify Identity widget uses placeholders instead of labels (accessibility issue upstream)
       const emailInput = loginFrame.getByPlaceholder('Email');
       await expect(emailInput).toBeVisible({ timeout: 5000 });
       
-      console.log('📧 Entering test credentials...');
+      log('📧 Entering test credentials...');
       await emailInput.fill(testEmail);
       
       // Fill password
@@ -151,9 +157,9 @@ test.describe('Loopback Frequency Test', () => {
       // Click the Log in submit button (use last() as there are two "Log in" buttons)
       const submitButton = loginFrame.getByRole('button', { name: 'Log in' }).last();
       await submitButton.click();
-      console.log('🔑 Clicked Log in button');
+      log('🔑 Clicked Log in button');
       
-      console.log('⏳ Waiting for login to complete...');
+      log('⏳ Waiting for login to complete...');
       // The provider briefly hides its dialog while submitting, including when
       // credentials are rejected. Only the application Connect dialog proves
       // that the provider emitted a confirmed login event.
@@ -169,20 +175,20 @@ test.describe('Loopback Frequency Test', () => {
       ]);
       expect(authenticationResult, 'waiting for confirmed authentication')
         .toBe('authenticated');
-      console.log('✅ Netlify Identity login successful');
+      log('✅ Netlify Identity login successful');
     } catch (e) {
-      console.log('⚠️  Login flow issue:', e.message);
+      log('⚠️  Login flow issue:', e.message);
       // Check if we're already past login (connect dialog visible)
       const connectDialog = page.locator('dialog.connect-dialog[open]');
       if (await connectDialog.isVisible({ timeout: 2000 }).catch(() => false)) {
-        console.log('ℹ️  User already authenticated, connect dialog visible');
+        log('ℹ️  User already authenticated, connect dialog visible');
       } else {
         throw new Error(`Login failed: ${e.message}`);
       }
     }
     
     // Wait for app initialization (window.mumbleUi should be defined)
-    console.log('⏳ Waiting for UI initialization...');
+    log('⏳ Waiting for UI initialization...');
     
     // Wait for globalThis.mumbleUi to be defined (app uses mumbleUi not ui)
     await page.waitForFunction(
@@ -192,21 +198,21 @@ test.describe('Loopback Frequency Test', () => {
       }, 
       { timeout: 30000 }
     );
-    console.log('✅ UI initialized');
+    log('✅ UI initialized');
   });
 
   test('should display ~440 Hz when piano button is pressed', async ({ page }) => {
-    console.log('\n🎵 TEST: Piano Button Frequency Detection\n');
+    log('\n🎵 TEST: Piano Button Frequency Detection\n');
 
     let pianoButton;
 
     await test.step('Open connect dialog and enable Audio Test', async () => {
       // STEP 1: Wait for connect dialog to appear (should show after login)
-      console.log('🔄 Step 1: Waiting for connect dialog...');
+      log('🔄 Step 1: Waiting for connect dialog...');
       // Use role with fallback to CSS selector (dialog may not have accessible name)
       const connectDialog = page.getByRole('dialog').or(page.locator('dialog.connect-dialog[open]'));
       await expect(connectDialog).toBeVisible({ timeout: 10000 });
-      console.log('✅ Connect dialog visible');
+      log('✅ Connect dialog visible');
 
       // STEP 2: Activate test mode via toggle
       await test.step('Activate test mode via Audio Test toggle', async () => {
@@ -223,22 +229,22 @@ test.describe('Loopback Frequency Test', () => {
 
     await test.step('Wait for connection and audio components', async () => {
       // STEP 3: Wait for connection (toggle already started it)
-      console.log('🔄 Step 3: Waiting for connection to complete (started by toggle)...');
+      log('🔄 Step 3: Waiting for connection to complete (started by toggle)...');
 
       await page.waitForFunction(() => {
         const ui = globalThis.mumbleUi;
         return ui?.connected?.() === true;
       }, { timeout: 10000 });
 
-      console.log('✅ Connection established (via toggle)');
+      log('✅ Connection established (via toggle)');
 
       // STEP 4: Wait for audio components to initialize
-      console.log('⏳ Step 4: Waiting for audio components to initialize...');
-      console.log('   (This may take a few seconds - connecting to Murmur server)');
+      log('⏳ Step 4: Waiting for audio components to initialize...');
+      log('   (This may take a few seconds - connecting to Murmur server)');
 
       const uiAvailable = await page.evaluate(() => globalThis.mumbleUi !== undefined);
       if (!uiAvailable) {
-        console.error('❌ globalThis.mumbleUi is undefined after connect!');
+        logError('❌ globalThis.mumbleUi is undefined after connect!');
         throw new Error('UI state lost after connect - check for JS errors');
       }
 
@@ -253,24 +259,18 @@ test.describe('Loopback Frequency Test', () => {
         }
 
         const initialState = ui.audio.audioContext.state;
-        console.log('[TEST] AudioContext initial state:', initialState);
 
         if (initialState === 'suspended') {
-          console.log('[TEST] AudioContext is suspended, resuming...');
           try {
             await ui.audio.audioContext.resume();
             const newState = ui.audio.audioContext.state;
-            console.log('[TEST] AudioContext resumed, new state:', newState);
 
             if (newState === 'running') {
-              console.log('[TEST] Re-initializing persistent beeper...');
               await ui._initializePersistentBeeper();
-              console.log('[TEST] Beeper re-initialized');
             }
 
-            return { success: true, initialState, newState };
+            return { success: true, initialState, newState, beeperReinitialized: newState === 'running' };
           } catch (err) {
-            console.error('[TEST] Failed to resume AudioContext:', err);
             return { error: err.message, initialState };
           }
         }
@@ -278,67 +278,52 @@ test.describe('Loopback Frequency Test', () => {
         return { success: true, state: initialState, message: 'Already running' };
       });
 
-      console.log('Resume result:', JSON.stringify(resumeResult, null, 2));
+      log('Resume result:', JSON.stringify(resumeResult, null, 2));
 
       if (resumeResult.error) {
         throw new Error(`AudioContext resume failed: ${resumeResult.error}`);
       }
 
-      await page.waitForFunction(
-        () => {
-          const ui = globalThis.mumbleUi;
-          if (!ui) {
-            console.error('[TEST-CHECK] globalThis.mumbleUi is undefined!');
-            return false;
-          }
+      // A failed poll reports the last readiness snapshot, naming the component that is not ready.
+      // REMOVED: beeperReady check - beeper initializes asynchronously via onAudioMixerReady callback
+      // after voice handler is ready. Piano button handles beeper not ready state gracefully.
+      await expect.poll(() => page.evaluate(() => {
+        const ui = globalThis.mumbleUi;
+        return {
+          mumbleUi: ui !== undefined,
+          audioContextState: ui?.audio?.audioContext?.state ?? null,
+          testModeActive: ui?.connectDialog?.isTestActive === true,
+          voiceHandlerReady: ui?.voiceHandlerReady === true,
+        };
+      }), {
+        message: 'Expected AudioContext, test mode and voice handler to be ready',
+        timeout: TEST_CONFIG.CONNECTION_TIMEOUT,
+      }).toEqual({
+        mumbleUi: true,
+        audioContextState: 'running',
+        testModeActive: true,
+        voiceHandlerReady: true,
+      });
 
-          const audioContextReady = ui.audio?.audioContext?.state === 'running';
-          if (!audioContextReady) {
-            console.log('[TEST-CHECK] AudioContext not running:', ui.audio?.audioContext?.state);
-          }
-
-          const testModeReady = ui.connectDialog?.isTestActive === true;
-          if (!testModeReady) {
-            console.log('[TEST-CHECK] Test mode not active');
-          }
-
-          const voiceReady = ui.voiceHandlerReady === true;
-          if (!voiceReady) {
-            console.log('[TEST-CHECK] Voice handler not ready');
-          }
-
-          // REMOVED: beeperReady check - beeper initializes asynchronously via onAudioMixerReady callback
-          // after voice handler is ready. Piano button handles beeper not ready state gracefully.
-
-          const allReady = audioContextReady && testModeReady && voiceReady;
-          if (allReady) {
-            console.log('[TEST-CHECK] ✅ All components ready!');
-          }
-
-          return allReady;
-        },
-        { timeout: TEST_CONFIG.CONNECTION_TIMEOUT }
-      );
-
-      console.log('✅ Audio components ready');
+      log('✅ Audio components ready');
 
       // STEP 5: Wait for piano button to appear
-      console.log('🎹 Step 5: Waiting for piano button to appear...');
+      log('🎹 Step 5: Waiting for piano button to appear...');
       pianoButton = page.getByRole('button', { name: /play.*440.*hz/i })
         .or(page.getByRole('button', { name: /piano|beep/i }));
       await expect(pianoButton).toBeVisible({ timeout: 10000 });
-      console.log('✅ Piano button visible');
+      log('✅ Piano button visible');
     });
     await test.step('Play piano tone and verify ~440 Hz', async () => {
       // STEP 6: Press piano button (unmuted) and verify ~440 Hz
-      console.log('🎹 Step 6: Pressing piano button (unmuted)...');
+      log('🎹 Step 6: Pressing piano button (unmuted)...');
 
       await pianoButton.dispatchEvent('mousedown');
-      console.log('✅ Piano button pressed (mousedown event dispatched)');
+      log('✅ Piano button pressed (mousedown event dispatched)');
 
       // STEP 7: Wait for audio pipeline and first frequency detection
-      console.log(`⏳ Step 7: Waiting for audio pipeline...`);
-      console.log(`   Initial wait: ${TEST_CONFIG.BEEPER_INITIAL_WAIT}ms`);
+      log(`⏳ Step 7: Waiting for audio pipeline...`);
+      log(`   Initial wait: ${TEST_CONFIG.BEEPER_INITIAL_WAIT}ms`);
       await page.waitForTimeout(TEST_CONFIG.BEEPER_INITIAL_WAIT);
 
       await expect.poll(() => page.evaluate(() => {
@@ -350,7 +335,7 @@ test.describe('Loopback Frequency Test', () => {
       }).toBeGreaterThan(0);
 
       // Collect multiple frequency readings
-      console.log(`📊 Step 8: Collecting ${TEST_CONFIG.FREQUENCY_READINGS} frequency readings...`);
+      log(`📊 Step 8: Collecting ${TEST_CONFIG.FREQUENCY_READINGS} frequency readings...`);
       const frequencies = [];
 
       const analysisState = await page.evaluate(() => {
@@ -363,42 +348,42 @@ test.describe('Loopback Frequency Test', () => {
           loopbackDominantFrequency: globalThis.mumbleUi.loopbackDominantFrequency
         };
       });
-      console.log('   Analysis state before averaging:', JSON.stringify(analysisState, null, 2));
+      log('   Analysis state before averaging:', JSON.stringify(analysisState, null, 2));
 
       for (let i = 0; i < TEST_CONFIG.FREQUENCY_READINGS; i++) {
         const freq = await page.evaluate(() => {
           return globalThis.mumbleUi?.loopbackDominantFrequency || 0;
         });
         frequencies.push(freq);
-        console.log(`   Reading ${i + 1}/${TEST_CONFIG.FREQUENCY_READINGS}: ${freq} Hz`);
+        log(`   Reading ${i + 1}/${TEST_CONFIG.FREQUENCY_READINGS}: ${freq} Hz`);
 
         if (i < TEST_CONFIG.FREQUENCY_READINGS - 1) {
           await page.waitForTimeout(TEST_CONFIG.READING_INTERVAL);
         }
       }
 
-      console.log('📊 Step 8: Validating frequency readings...');
+      log('📊 Step 8: Validating frequency readings...');
 
       const validFrequencies = frequencies.filter(f => f > 0);
-      console.log(`   Valid readings: ${validFrequencies.length}/${TEST_CONFIG.FREQUENCY_READINGS}`);
+      log(`   Valid readings: ${validFrequencies.length}/${TEST_CONFIG.FREQUENCY_READINGS}`);
 
       expect(validFrequencies.length).toBeGreaterThan(0);
 
       const avgFrequency = validFrequencies.reduce((a, b) => a + b, 0) / validFrequencies.length;
-      console.log(`   Average frequency: ${avgFrequency.toFixed(1)} Hz`);
+      log(`   Average frequency: ${avgFrequency.toFixed(1)} Hz`);
 
       const minFreq = TEST_CONFIG.EXPECTED_FREQUENCY * (1 - TEST_CONFIG.FREQUENCY_TOLERANCE);
       const maxFreq = TEST_CONFIG.EXPECTED_FREQUENCY * (1 + TEST_CONFIG.FREQUENCY_TOLERANCE);
 
-      console.log(`   Expected range: ${minFreq.toFixed(1)} - ${maxFreq.toFixed(1)} Hz`);
+      log(`   Expected range: ${minFreq.toFixed(1)} - ${maxFreq.toFixed(1)} Hz`);
 
       expect(avgFrequency).toBeGreaterThan(minFreq);
       expect(avgFrequency).toBeLessThan(maxFreq);
 
-      console.log(`✅ Frequency validation passed! (${avgFrequency.toFixed(1)} Hz ≈ ${TEST_CONFIG.EXPECTED_FREQUENCY} Hz)`);
+      log(`✅ Frequency validation passed! (${avgFrequency.toFixed(1)} Hz ≈ ${TEST_CONFIG.EXPECTED_FREQUENCY} Hz)`);
 
       // STEP 9: Verify frequency display is visible in UI
-      console.log('👁️  Step 9: Verifying frequency display...');
+      log('👁️  Step 9: Verifying frequency display...');
       // Use specific class to avoid matching the piano button title which also contains "Hz"
       const frequencyDisplay = page.locator('.loopback-frequency-display');
       await expect(frequencyDisplay).toBeVisible();
@@ -406,30 +391,30 @@ test.describe('Loopback Frequency Test', () => {
       // Use web-first assertion for text content
       await expect(frequencyDisplay).toContainText('Hz');
       await expect(frequencyDisplay).not.toContainText('--- Hz');
-      console.log('✅ Frequency display visible with numeric Hz value');
+      log('✅ Frequency display visible with numeric Hz value');
 
       // Release button so we can start a fresh tone for the mute test
-      console.log('🎹 Releasing piano button after frequency validation...');
+      log('🎹 Releasing piano button after frequency validation...');
       await pianoButton.dispatchEvent('mouseup');
     });
 
     await test.step('Mute in loopback mode and verify frequency clears', async () => {
       // STEP 10: Restart tone, then mute (programmatically) and verify frequency stops
-      console.log('🔇 Step 10: Restarting tone, then muting in loopback mode and verifying frequency stops...');
+      log('🔇 Step 10: Restarting tone, then muting in loopback mode and verifying frequency stops...');
 
       // Press piano again so we have an active tone while the connect dialog stays open
       await pianoButton.dispatchEvent('mousedown');
-      console.log('✅ Piano button pressed again (mousedown event dispatched)');
+      log('✅ Piano button pressed again (mousedown event dispatched)');
 
       // Confirm that we really have a non-zero frequency before muting
-      console.log('   Waiting for non-zero frequency before muting...');
+      log('   Waiting for non-zero frequency before muting...');
       const startWaitPreMute = Date.now();
       let preMuteFreq = 0;
       while (Date.now() - startWaitPreMute < TEST_CONFIG.BEEPER_MAX_WAIT) {
         preMuteFreq = await page.evaluate(() => {
           return globalThis.mumbleUi?.loopbackDominantFrequency || 0;
         });
-        console.log('   Pre-mute frequency reading:', preMuteFreq);
+        log('   Pre-mute frequency reading:', preMuteFreq);
         if (preMuteFreq > 0) {
           break;
         }
@@ -463,21 +448,21 @@ test.describe('Loopback Frequency Test', () => {
           displayText: document.querySelector('.loopback-frequency-display')?.textContent || ''
         };
       });
-      console.log('   State after mute:', JSON.stringify(muteAnalysisState, null, 2));
+      log('   State after mute:', JSON.stringify(muteAnalysisState, null, 2));
 
       expect(muteAnalysisState.selfMute).toBe(true);
       expect(muteAnalysisState.loopbackDominantFrequency).toBe(0);
       expect(muteAnalysisState.displayText).toContain('--- Hz');
 
       // Release button
-      console.log('🎹 Releasing piano button after mute...');
+      log('🎹 Releasing piano button after mute...');
       await pianoButton.dispatchEvent('mouseup');
-      console.log('✅ Piano button released (mouseup event dispatched)');
+      log('✅ Piano button released (mouseup event dispatched)');
     });
 
     await test.step('Switch from test mode to normal mode', async () => {
       // STEP 11: Switch from test mode to normal mode
-      console.log('\n🔄 Step 11: Switching to normal mode via Connect button...');
+      log('\n🔄 Step 11: Switching to normal mode via Connect button...');
 
       await page.evaluate(() => {
         const ui = globalThis.mumbleUi;
@@ -494,11 +479,11 @@ test.describe('Loopback Frequency Test', () => {
       const connectButton = page.getByRole('button', { name: /exit.*connect|^connect$/i });
       await expect(connectButton).toBeVisible();
       await connectButton.click();
-      console.log('✅ Connect button clicked');
+      log('✅ Connect button clicked');
 
       // Use web-first assertion instead of waitForTimeout + evaluate
       await expect(connectDialogForSwitch).toBeHidden({ timeout: 2000 });
-      console.log('✅ Dialog closed - switched to normal mode');
+      log('✅ Dialog closed - switched to normal mode');
 
       // Browsers running at 44.1 kHz require an explicit choice before the
       // normal connection continues. At 48 kHz, Guacamole starts directly.
@@ -513,44 +498,44 @@ test.describe('Loopback Frequency Test', () => {
       }).toBe(true);
 
       if (await sampleRateDialog.isVisible()) {
-        console.log('   ℹ️  Sample-rate warning shown; joining without audio...');
+        log('   ℹ️  Sample-rate warning shown; joining without audio...');
         const joinWithoutAudioButton = sampleRateDialog.getByRole('button', { name: /join without audio/i });
         await expect(joinWithoutAudioButton).toBeVisible();
         await joinWithoutAudioButton.click();
         await expect(sampleRateDialog).toBeHidden();
-        console.log('   ✅ Continued normal connection without audio');
+        log('   ✅ Continued normal connection without audio');
       }
     });
 
     await test.step('Send chat message and verify confirmation animation', async () => {
       // STEP 12 & 13: Send a message and verify confirmation animation
-      console.log('\n💬 Step 12: Sending a test message...');
+      log('\n💬 Step 12: Sending a test message...');
       const messageBox = page.getByRole('textbox', { name: /message/i });
       await expect(messageBox).toBeVisible();
 
       const testMessage = 'Test message from Playwright automation';
       await messageBox.fill(testMessage);
-      console.log(`   Message entered: "${testMessage}"`);
+      log(`   Message entered: "${testMessage}"`);
 
       const sendButton = page.getByRole('button', { name: /send|confirm|✓/i });
       await expect(sendButton).toBeVisible();
       await sendButton.click();
-      console.log('✅ Send button clicked');
+      log('✅ Send button clicked');
 
       // Verify the message was cleared after sending (indicates successful send attempt)
       // In test environment, the actual send may not work but the UI should react
-      console.log('\n✓  Step 13: Verifying message input functionality...');
+      log('\n✓  Step 13: Verifying message input functionality...');
       
       // The message box should be cleared or ready for new input after send
       await expect(messageBox).toBeVisible();
-      console.log('✅ Message input still functional after send attempt');
+      log('✅ Message input still functional after send attempt');
       
       // Note: Animation verification is skipped in test environment because
       // the chat server may not respond, and CSS transitions are timing-sensitive
     });
 
     await test.step('Verify Guacamole frame loads (expected 404 in test environment)', async () => {
-      console.log('\n🖥️  Step 14: Verifying Guacamole frame loads...');
+      log('\n🖥️  Step 14: Verifying Guacamole frame loads...');
       
       // In the test environment, Guacamole server is not running, so we expect a 404 error.
       // The key is that the placeholder image is hidden and the iframe attempts to load.
@@ -559,24 +544,24 @@ test.describe('Loopback Frequency Test', () => {
       // Check that the Guacamole section is visible (not the placeholder)
       const guacamoleSection = page.getByRole('region', { name: /guacamole|remote/i }).or(page.locator('section.guacamole'));
       await expect(guacamoleSection).toBeVisible({ timeout: 5000 });
-      console.log('   ✅ Guacamole section is visible');
+      log('   ✅ Guacamole section is visible');
       
       // Check that the placeholder is hidden
       const placeholder = page.getByRole('img', { name: /placeholder/i }).or(page.locator('.guacamole-placeholder'));
       await expect(placeholder).toBeHidden({ timeout: 2000 });
-      console.log('   ✅ Placeholder is hidden');
+      log('   ✅ Placeholder is hidden');
       
       // Check the iframe exists and has a src (even if it 404s)
       const guacamoleIframe = page.locator('iframe#guacframe');
       await expect(guacamoleIframe).toBeVisible();
       
       const iframeSrc = await guacamoleIframe.getAttribute('src');
-      console.log(`   Iframe src: ${iframeSrc}`);
+      log(`   Iframe src: ${iframeSrc}`);
       
       // The src should contain guacamole path (not about:blank)
       expect(iframeSrc).not.toBe('about:blank');
       expect(iframeSrc).toContain('guacamole');
-      console.log('   ✅ Guacamole iframe has correct src');
+      log('   ✅ Guacamole iframe has correct src');
       
       // Optionally check iframe content for expected 404 error message
       // This is tricky because of cross-origin restrictions, but we can check the frame
@@ -585,26 +570,26 @@ test.describe('Loopback Frequency Test', () => {
         if (iframeContent) {
           const errorText = await iframeContent.locator('body').textContent({ timeout: 2000 });
           if (errorText?.includes('404')) {
-            console.log('   ✅ Expected 404 error in iframe (Guacamole server not running in test env)');
+            log('   ✅ Expected 404 error in iframe (Guacamole server not running in test env)');
           }
         }
       } catch (e) {
         // Cross-origin or other issue - that's fine, the src check is sufficient
-        console.log('   ℹ️  Could not read iframe content (cross-origin), but src is correct');
+        log('   ℹ️  Could not read iframe content (cross-origin), but src is correct');
       }
       
-      console.log('✅ Guacamole frame initialization verified');
+      log('✅ Guacamole frame initialization verified');
     });
 
-    console.log('\n🎉 Full test flow validated successfully!');
-    console.log('   ✅ Piano button works');
-    console.log('   ✅ Frequency detection works (440 Hz)');
-    console.log('   ✅ Display updates in real-time');
-    console.log('   ✅ Mode switching works (test → normal)');
-    console.log('   ✅ Message input works');
-    console.log('   ✅ Guacamole frame initialization works');
+    log('\n🎉 Full test flow validated successfully!');
+    log('   ✅ Piano button works');
+    log('   ✅ Frequency detection works (440 Hz)');
+    log('   ✅ Display updates in real-time');
+    log('   ✅ Mode switching works (test → normal)');
+    log('   ✅ Message input works');
+    log('   ✅ Guacamole frame initialization works');
 
-    console.log('\n🧹 Cleaning up resources...');
+    log('\n🧹 Cleaning up resources...');
     await page.evaluate(() => {
       if (globalThis.mumbleUi?.isBeeping?.value) {
         globalThis.mumbleUi.stopBeep();
@@ -615,12 +600,12 @@ test.describe('Loopback Frequency Test', () => {
       }
     });
     await page.waitForTimeout(500);
-    console.log('✅ Resources cleaned up');
+    log('✅ Resources cleaned up');
 
-    console.log('   ✅ Piano button and 440 Hz frequency detection');
-    console.log('   ✅ Mute/deaf state affects frequency analyzer');
-    console.log('   ✅ Mode switching (loopback → normal)');
-    console.log('   ✅ Message sending with confirmation');
-    console.log('   ✅ Guacamole frame initialization\n');
+    log('   ✅ Piano button and 440 Hz frequency detection');
+    log('   ✅ Mute/deaf state affects frequency analyzer');
+    log('   ✅ Mode switching (loopback → normal)');
+    log('   ✅ Message sending with confirmation');
+    log('   ✅ Guacamole frame initialization\n');
   });
 });

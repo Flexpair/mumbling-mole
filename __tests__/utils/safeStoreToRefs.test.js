@@ -48,8 +48,8 @@ describe('safeStoreToRefs', () => {
   test('should skip functions', () => {
     const store = {
       value: mockRef(1),
-      action: () => {},
-      method: function() {}
+      action: () => {/* empty */},
+      method: function method() {/* empty */}
     };
     
     const refs = safeStoreToRefs(store);

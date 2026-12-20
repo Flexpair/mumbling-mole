@@ -3,6 +3,7 @@ import BufferQueueNode from '../audio/buffer-queue-node';
 import { debugLog } from '../utils/debug-utils';
 import { createVoiceStreamManager } from '../utils/voice-stream-manager';
 import { createFrequencyAnalyzer } from '../utils/frequency-analyzer';
+import { logger } from '../utils/logger.js';
 
 // Jitter buffer mode configurations
 export const JITTER_BUFFER_MODES = {
@@ -128,7 +129,7 @@ export function useUserVoiceStream({ audioStore, voiceStore, settingsStore, self
           resources.stopWatch();
           debugLog('[VOICE]', 'Deaf watcher stopped');
         } catch (err) {
-          console.error('[VOICE] Error stopping watcher:', err);
+          logger.error('[VOICE] Error stopping watcher:', err);
         }
       }
     });
@@ -167,8 +168,8 @@ export function useUserVoiceStream({ audioStore, voiceStore, settingsStore, self
          userNode.setJitterBufferSize(settingsStore.jitterBufferSize);
       }
     } catch (err) {
-      console.error('[VOICE] ❌ Failed to initialize BufferQueueNode:', err);
-      console.error('[VOICE] Error details:', {
+      logger.error('[VOICE] ❌ Failed to initialize BufferQueueNode:', err);
+      logger.error('[VOICE] Error details:', {
         name: err.name,
         message: err.message,
         stack: err.stack

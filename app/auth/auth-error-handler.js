@@ -1,3 +1,5 @@
+import { logger } from '../utils/logger.js';
+
 /**
  * Register the provider error handler without changing dialog ownership.
  * Authentication and connection flows decide which dialog is visible.
@@ -7,7 +9,7 @@
  */
 export function registerAuthErrorHandler(auth) {
   const handleAuthError = (error) => {
-    console.warn('[Auth] Authentication error:', error);
+    logger.warn('[Auth] Authentication error:', error);
   };
 
   auth.on('error', handleAuthError);

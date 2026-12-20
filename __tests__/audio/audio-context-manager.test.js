@@ -23,7 +23,7 @@ describe('AudioContextManager', () => {
       _resumeCount: 0,
       _shouldFailResume: false,
       
-      resume: jest.fn(async function() {
+      resume: jest.fn(async function resume() {
         this._resumeCount++;
         if (this._shouldFailResume) {
           throw new Error('Resume failed');
@@ -36,7 +36,7 @@ describe('AudioContextManager', () => {
         }
       }),
       
-      suspend: jest.fn(async function() {
+      suspend: jest.fn(async function suspend() {
         if (this.state === 'running') {
           this.state = 'suspended';
           for (const listener of this._stateChangeListeners) {
@@ -45,14 +45,14 @@ describe('AudioContextManager', () => {
         }
       }),
       
-      close: jest.fn(async function() {
+      close: jest.fn(async function close() {
         this.state = 'closed';
         for (const listener of this._stateChangeListeners) {
           listener();
         }
       }),
       
-      addEventListener: jest.fn(function(event, handler) {
+      addEventListener: jest.fn(function addEventListener(event, handler) {
         if (event === 'statechange') {
           this._stateChangeListeners.push(handler);
         }

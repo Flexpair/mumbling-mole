@@ -13,6 +13,7 @@ import { handleServerSync, handlePing } from './handlers/NetworkStatsHandler.js'
 import { handleServerConfig, handleCodecVersion, handleCryptSetup, handlePermissionQuery, handleUserStats, handleSuggestConfig } from './handlers/ServerConfigHandler.js'
 import Stats from '../utils/stats-lite.js'
 import { debugLog } from '../utils/debug-utils.js'
+import { logger } from '../utils/logger.js'
 
 /*
  * @typedef {'Opus'} Codec
@@ -355,7 +356,7 @@ class MumbleClient extends EventEmitter {
 
       this[handlerName](chunk.payload)
     } else {
-      console.warn('Unhandled data packet:', chunk)
+      logger.warn('Unhandled data packet:', chunk)
     }
   }
 
@@ -528,7 +529,7 @@ class MumbleClient extends EventEmitter {
 
   setSelfMute (mute) {
     if ((typeof process !== 'undefined' && process.env?.NODE_ENV !== 'production') || globalThis.MUMBLE_DEBUG) {
-      console.log('[CLIENT-STATE-SEND] Sending selfMute to server:', mute);
+      logger.log('[CLIENT-STATE-SEND] Sending selfMute to server:', mute);
     }
     const message = {
       name: 'UserState',
@@ -547,7 +548,7 @@ class MumbleClient extends EventEmitter {
 
   setSelfDeaf (deaf) {
     if ((typeof process !== 'undefined' && process.env?.NODE_ENV !== 'production') || globalThis.MUMBLE_DEBUG) {
-      console.log('[CLIENT-STATE-SEND] Sending selfDeaf to server:', deaf, deaf ? '(auto-mute)' : '(preserve mute)');
+      logger.log('[CLIENT-STATE-SEND] Sending selfDeaf to server:', deaf, deaf ? '(auto-mute)' : '(preserve mute)');
     }
     const message = {
       name: 'UserState',

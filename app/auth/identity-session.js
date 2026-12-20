@@ -1,3 +1,5 @@
+import { logger } from '../utils/logger.js';
+
 // Test only the canonical invalid-token response. GoTrue refresh errors
 // intentionally omit their HTTP status but include error_description.
 const INVALID_REFRESH_TOKEN_ERROR = /Invalid refresh token|refresh token expired|invalid access token/i;
@@ -60,7 +62,7 @@ async function clearRejectedIdentitySession({ identity, user, clearStoredSession
       clearStoredSession();
     }
   } catch (clearError) {
-    console.warn('[Auth] Could not clear rejected identity session:', clearError);
+    logger.warn('[Auth] Could not clear rejected identity session:', clearError);
   }
 
   if (identity.store?.user === user) {
@@ -85,7 +87,7 @@ async function handleIdentitySessionValidationFailure({
   return await clearRejectedIdentitySession({ identity, user, clearStoredSession, clearWidgetUser, currentUser, widgetStillOwnsUser });
 }
 
-export async function validateIdentitySession(identity, clearStoredSession = () => {}, clearWidgetUser = () => {
+export async function validateIdentitySession(identity, clearStoredSession = () => {/* empty */}, clearWidgetUser = () => {
   identity.store.user = null;
 }) {
   const user = identity.currentUser();

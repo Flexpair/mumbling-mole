@@ -12,7 +12,7 @@ export const version = {
   major: 1,
   minor: 2,
   patch: 16,
-  toUInt8: function () {
+  toUInt8() {
     return (this.major & 0xffff) << 16 | (this.minor & 0xff) << 8 | (this.patch & 0xff);
   }
 };

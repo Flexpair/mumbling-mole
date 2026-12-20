@@ -26,8 +26,7 @@ try {
 } catch (error) {
   // Intentionally swallow error: Mumble.proto content will be empty string
   // This allows tests to run even if proto file is missing or unreadable
-  // eslint-disable-next-line no-console
-  console.warn('fs.cjs mock: Could not read Mumble.proto, using empty fallback', error.message);
+  process.stderr.write(`fs.cjs mock: Could not read Mumble.proto, using empty fallback ${error.message}\n`);
   // Explicitly set to empty string to indicate graceful degradation
   mumbleProtoContent = '';
 }
@@ -40,9 +39,9 @@ module.exports = {
     }
     return '';
   },
-  writeFileSync: () => {},
+  writeFileSync: () => {/* empty */},
   existsSync: () => false,
-  mkdirSync: () => {},
+  mkdirSync: () => {/* empty */},
   readdirSync: () => [],
   statSync: () => ({ isDirectory: () => false }),
 };

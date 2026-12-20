@@ -18,7 +18,7 @@ export function obj(transform, flush) {
     transform(chunk, encoding, callback) {
       transform.call(this, chunk, encoding, callback);
     },
-    flush: flush ? function(callback) {
+    flush: flush ? function delegateFlush(callback) {
       flush.call(this, callback);
     } : undefined
   });

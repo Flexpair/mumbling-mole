@@ -441,7 +441,7 @@ describe("worker.js", () => {
 
   describe("reject() function branches", () => {
     test("should handle structuredClone failure gracefully", async () => {
-      const uncloneable = { message: "Test error", name: "TestError", func: () => {} };
+      const uncloneable = { message: "Test error", name: "TestError", func: () => {/* empty */} };
       mumbleConnectMock.mockRejectedValueOnce(uncloneable);
       
       await connectClient(98, "wss://test-unclone");
@@ -699,6 +699,24 @@ jest.advanceTimersByTime(1);
       messageHandler({ data: { clientId, method: "createVoiceStream", payload: [100, 960, 31] } });
       
       expect(client.createVoiceStream).toHaveBeenCalledWith(31);
+    });
+
+    test("frames outbound PCM by samplesPerPacket and tags frames with the voice target", async () => {
+      const { default: chunker } = await import("../app/utils/chunker-lite.js");
+      const { client, clientId } = await connectClient();
+      const userStream = new MockPassThrough();
+      client.createVoiceStream.mockReturnValue(userStream);
+
+      messageHandler({ data: { clientId, method: "createVoiceStream", payload: [101, 960, 31] } });
+
+      expect(chunker).toHaveBeenCalledWith(4 * 960);
+      const pcmFramer = chunker.mock.results.at(-1).value.pipe.mock.calls[0][0];
+      pcmFramer.write(new Uint8Array(4 * 960));
+
+      expect(userStream.data).toEqual([
+        { pcm: expect.any(Float32Array), target: 31, numberOfChannels: 1 },
+      ]);
+      expect(userStream.data[0].pcm).toHaveLength(960);
     });
   });
 

@@ -3,6 +3,8 @@
  * Prevents memory leaks from intervals, subscriptions, and audio nodes
  */
 
+import { logger } from './logger.js';
+
 /**
  * Creates a voice stream resource manager with idempotent cleanup
  * 
@@ -75,7 +77,7 @@ export function createVoiceStreamManager() {
       try {
         resources.analyzer.stop();
       } catch (err) {
-        console.error('[VOICE] Error stopping analyzer:', err);
+        logger.error('[VOICE] Error stopping analyzer:', err);
       }
     }
     
@@ -94,7 +96,7 @@ export function createVoiceStreamManager() {
       try {
         resources.userNode.end();
       } catch (err) {
-        console.error('[VOICE] Error ending userNode:', err);
+        logger.error('[VOICE] Error ending userNode:', err);
       }
     }
     
