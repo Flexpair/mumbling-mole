@@ -36,7 +36,7 @@ describe('AudioContextManager', () => {
         }
       }),
       
-      suspend: jest.fn(async function() {
+      suspend: jest.fn(async function suspend() {
         if (this.state === 'running') {
           this.state = 'suspended';
           for (const listener of this._stateChangeListeners) {
