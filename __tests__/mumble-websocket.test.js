@@ -18,7 +18,7 @@ describe('mumble-websocket', () => {
         this._handlers[event] = handler;
         return this;
       }),
-      once: jest.fn(function(event, handler) {
+      once: jest.fn(function once(event, handler) {
         return this.on(event, handler);
       }),
       removeListener: jest.fn(function(event, handler) {
