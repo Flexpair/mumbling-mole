@@ -1,4 +1,5 @@
 import { jest } from '@jest/globals';
+import { createVueApiStubs } from '../helpers/vue-mock.js';
 
 const watcherCleanups = [];
 
@@ -30,52 +31,10 @@ jest.unstable_mockModule('vue', () => {
       listeners.get(source).push(cb);
       return () => {/* empty */};
     },
-    reactive: (o) => {
-      // Simple proxy to handle ref unwrapping for Pinia
-      return new Proxy(o, {
-        get(target, prop, receiver) {
-          const val = target[prop];
-          return (val?.__v_isRef) ? val.value : val;
-        },
-        set(target, prop, value, receiver) {
-          const current = target[prop];
-          if (current?.__v_isRef) {
-            current.value = value;
-          } else {
-            target[prop] = value;
-          }
-          return true;
-        }
-      });
-    },
+    ...createVueApiStubs(),
     markRaw: (o) => o,
     computed: () => ({ value: 0 }),
     nextTick: async () => {/* empty */},
-    effectScope: () => ({ active: true, run: fn => fn(), stop: () => {/* empty */} }),
-    getCurrentScope: () => null,
-    onScopeDispose: () => {/* empty */},
-    toRaw: (o) => o,
-    isRef: (r) => r?.__v_isRef === true,
-    toRef: (o, k) => ({ get value() { return o[k]; }, set value(v) { o[k] = v; }, __v_isRef: true }),
-    toRefs: (o) => {
-      const ret = {};
-      for (const k in o) ret[k] = { get value() { return o[k]; }, set value(v) { o[k] = v; }, __v_isRef: true };
-      return ret;
-    },
-    inject: () => {/* empty */},
-    provide: () => {/* empty */},
-    getCurrentInstance: () => null,
-    hasInjectionContext: () => false,
-    isReactive: () => false,
-    isReadonly: (r) => r?.__v_isReadonly === true,
-    isShallow: (r) => r?.__v_isShallow === true,
-    shallowRef: (v) => ({ value: v, __v_isRef: true, __v_isShallow: true }),
-    unref: (r) => r?.__v_isRef ? r.value : r,
-    triggerRef: () => {/* empty */},
-    customRef: (factory) => {
-      const { get, set } = factory(() => {}, () => {});
-      return { get value() { return get(); }, set value(v) { set(v); }, __v_isRef: true };
-    },
     onWatcherCleanup: (callback) => watcherCleanups.push(callback),
   };
 });

@@ -9,22 +9,10 @@
  */
 
 import { jest } from '@jest/globals';
+import { createStoreVueMock } from '../helpers/vue-mock.js';
 
 // Mock Vue reactivity
-jest.unstable_mockModule('vue', () => ({
-  ref: (val) => ({
-    _val: val,
-    get value() { return this._val; },
-    set value(v) { this._val = v; },
-    __v_isRef: true
-  }),
-  shallowRef: (val) => ({
-    _val: val,
-    get value() { return this._val; },
-    set value(v) { this._val = v; },
-    __v_isRef: true
-  }),
-  watch: jest.fn(() => () => {/* empty */}),
+jest.unstable_mockModule('vue', () => createStoreVueMock({
   computed: (getterOrOptions) => {
     if (typeof getterOrOptions === 'function') {
       return { value: getterOrOptions() };
@@ -35,10 +23,6 @@ jest.unstable_mockModule('vue', () => ({
       set value(v) { getterOrOptions.set(v); }
     };
   },
-  markRaw: (o) => o,
-  nextTick: async () => {/* empty */},
-  effectScope: () => ({ active: true, run: fn => fn(), stop: () => {/* empty */} }),
-  getCurrentScope: () => null
 }));
 
 // Mock Pinia
